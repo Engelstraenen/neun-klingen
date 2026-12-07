@@ -1,0 +1,24 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RYU · Dark Wuxia — Hybrid-Pilot (Motion Comic im Code)</title>
+<meta name="description" content="30-Sekunden-Pilot als Motion Comic: Tempelstadt im Regen, Ryu, Mei, drei Maskenkrieger. Jede Bewegung, jeder Regentropfen, jede Funke ist Code.">
+<link rel="preload" href="fonts/comicneue-bi.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  @font-face { font-family: 'Lettering'; src: url(fonts/comicneue-bi.woff2) format('woff2'); font-weight: 700; font-style: italic; font-display: block; }
+  html, body { margin: 0; height: 100%; background: #0c0c0e; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100svh; }
+  .ui { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; font: 14px/1 Georgia, serif; color: #e8e2d6; }
+  .ui button { min-width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(232,226,214,.4); background: rgba(10,10,12,.6); color: inherit; font: inherit; padding: 0 16px; cursor: pointer; }
+  .ui button:hover, .ui button:focus-visible { border-color: #e8e2d6; outline: none; }
+  .ui a { color: inherit; padding: 13px 4px; text-decoration: none; border-bottom: 1px solid rgba(232,226,214,.3); }
+  .load { position: fixed; inset: 0; display: grid; place-items: center; color: #8a857c; font: italic 15px Georgia, serif; letter-spacing: .2em; pointer-events: none; transition: opacity .6s; }
+  body.ready .load { opacity: 0; }
+  body.render .ui, body.render .load { display: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js" } }</script>
+</head><body>
+<canvas id="stage" aria-label="Motion-Comic-Pilot RYU: Tempelstadt im Regen, Ryu trifft Mei und drei Maskenkrieger, Kampf, Titel"></canvas>
+<div class="load">Tusche wird angerührt …</div>
+<div class="ui"><button id="play" aria-label="Pause">❚❚</button><button id="again">↺ Neu</button><a href="../">Stilproben</a></div>
+<script type="module" src="pilot.js?v=5"></script>
+</body></html>
