@@ -32,7 +32,7 @@ float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*noise(p); p=p*2.
 
 /* ---------- Panels ---------- */
 // nur vorhandene Panels laden; fehlende (P06–P11) werden im Zeitplan aus vorhandenen gebaut
-const IDS = ['P01', 'P02', 'P03', 'P04', 'P05'];
+const IDS = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08'];
 const tl = new THREE.TextureLoader();
 const loadTex = (u, srgb) => new Promise((res) => tl.load(u, (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; res(t); }, undefined, () => res(null)));
 const small = Math.min(innerWidth, innerHeight) < 700;
@@ -367,8 +367,8 @@ function frame(t) {
 
   // Funken
   [sparkA, sparkB, sparkC].forEach((m) => { m.uniforms.uOn.value = 0; m.uniforms.uPR.value = H / 1080; });
-  if (t > 17 && t < 20) { fireBurst(sparkA, t, 17.15, [0.56, 0.5], [0.4, 1], 0.8, 0.9, 0.8); fireBurst(sparkC, t, 18.4, [0.6, 0.48], [1, 0.6], 0.7, 0.7, 0.7); }
-  if (t > 20 && t < 23.15) { fireBurst(sparkB, t, 20.5, [0.5, 0.55], [0, 1], 2.0, 1.1, 0.9); fireBurst(sparkA, t, 21.6, [0.5, 0.56], [0.2, 1], 1.4, 0.9, 0.8); }
+  if (t > 17 && t < 20) { fireBurst(sparkA, t, 17.15, [0.78, 0.55], [0.4, 1], 0.8, 0.9, 0.8); fireBurst(sparkC, t, 18.4, [0.8, 0.56], [1, 0.6], 0.7, 0.7, 0.7); }
+  if (t > 20 && t < 23.15) { fireBurst(sparkB, t, 20.5, [0.63, 0.52], [0, 1], 2.0, 1.1, 0.9); fireBurst(sparkA, t, 21.6, [0.63, 0.52], [0.2, 1], 1.4, 0.9, 0.8); }
   if (t > 23.15 && t < 26) { const st = rainTime(t); fireBurst(sparkC, st, rainTime(23.3), [0.52, 0.5], [1, 0.3], 0.6, 0.6, 0.9); }
   // Blüten
   const pet = (t < 3 ? 0.9 : 0) + (t > 20 && t < 23.15 ? 1 : 0) + (t > 28 && t < 30.6 ? 0.6 : 0);
