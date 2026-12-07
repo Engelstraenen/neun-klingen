@@ -14,12 +14,14 @@ html, body { height: 100%; background: var(--ink); color: var(--paper); font-fam
   position: fixed; top: 0; left: 0; right: 0;
   padding: max(18px, env(safe-area-inset-top)) clamp(18px, 3vw, 40px) 0;
   display: flex; justify-content: space-between; align-items: baseline; gap: 24px;
+  padding-bottom: 34px;
+  background: linear-gradient(rgba(13, 11, 10, 0.78), rgba(13, 11, 10, 0));
   pointer-events: none;
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
 }
 .logo { font-size: 15px; letter-spacing: 0.32em; }
 .logo-cn { font-family: var(--cn); color: var(--cinnabar); letter-spacing: 0.1em; margin-right: 0.4em; font-size: 20px; }
-.scene-caption { max-width: 38ch; text-align: right; font-size: 15px; line-height: 1.45; color: var(--muted); font-style: italic; }
+.scene-caption { max-width: 38ch; text-align: right; font-size: 15px; line-height: 1.45; color: rgba(239, 230, 210, 0.82); font-style: italic; }
 
 .styles {
   position: fixed; left: 0; right: 0; bottom: calc(58px + env(safe-area-inset-bottom));

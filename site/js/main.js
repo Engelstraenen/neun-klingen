@@ -56,7 +56,7 @@
   window.addEventListener('resize', resize);
 
   function loop(now) {
-    const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
+    const dt = NK.clamp((now - prev) / 1000, 0, 0.1); prev = now;
     const L = NK.scenes[idx].L;
     if (playing) { t += dt; if (t >= L) { t -= L; NK.scenes[idx].reset(); } }
     draw(playing ? dt : 0);
