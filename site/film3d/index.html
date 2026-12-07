@@ -1,0 +1,19 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEUN KLINGEN · 九剑 — Kungfupunk-Anime in three.js</title>
+<meta name="description" content="14-Sekunden-Anime komplett im Code (three.js): Tempelhof im Regen, Messing und Dampf, 2.000 Talismane formen einen Geisterdrachen.">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d12; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100svh; }
+  .ui { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; font: 14px/1 Georgia, serif; color: #efe6d2; }
+  .ui button { min-width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(239,230,210,.4); background: rgba(10,9,14,.55); color: inherit; font: inherit; padding: 0 16px; cursor: pointer; }
+  .ui button:hover, .ui button:focus-visible { border-color: #efe6d2; }
+  .ui a { color: inherit; padding: 13px 4px; text-decoration: none; border-bottom: 1px solid rgba(239,230,210,.3); }
+  body.render .ui { display: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script>
+</head><body>
+<canvas id="stage" aria-label="Animierter 3D-Anime: Shen Ye im Tempelhof, Talismane formen einen Geisterdrachen"></canvas>
+<div class="ui"><button id="play" aria-label="Pause">❚❚</button><button id="again">↺ Neu</button><a href="../">Stilproben</a></div>
+<script type="module" src="film3d.js?v=1"></script>
+</body></html>
