@@ -25,6 +25,7 @@ Dark-China-Gothic-Anime (Genre-Vorbild: Phantom Blade Zero, Lore aus chinesische
 - Pages: gh-pages als ein Commit aus `main:site` (commit-tree, siehe globale Masterfile)
 
 ## 9. Entschieden
+- 07.12.2026 (Eugen, ersetzt den Punkt zu erzeugten Bildern): Alles im Code, keine KI-Bilder. Anime-Look per three.js: Toon-Shading + Konturen + VRM-Figuren (VRoid Studio), mit Regen, Licht, Nebel, Funken. Look-Test `site/anime3d/`.
 - 07.12.2026 (Eugen): Hauptstil = semi-realistischer Donghua-Look wie Phantom Blade Zero (stilisierter Realismus, entsättigt, filmisch). Action-Höhepunkte kippen in den Tusche-Modus (Tuschmalerei, Rot nur Blut). Code-Silhouetten reichen dafür nicht: Realismus kommt aus erzeugten Bildern/Videos, der Tusche-Modus als Shader im Code darüber.
 - 07.12.2026: Projekt angelegt, Arbeitstitel NEUN KLINGEN (Ordnername), Held Shen Ye, 5 Stile: Tusche, Schattenspiel, Blutnoir, Talisman, Geisterlaterne.
 

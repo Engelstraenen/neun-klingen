@@ -4,3 +4,4 @@ vorschau/
 *.mov
 .env*
 .claude/
+send/
