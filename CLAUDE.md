@@ -1,0 +1,31 @@
+# PROJEKT-MASTERFILE – ANIME · NEUN KLINGEN
+Gilt zusätzlich zur globalen Masterfile (~/.claude/CLAUDE.md).
+
+## 1. Ziel und Endprodukt
+Dark-China-Gothic-Anime (Genre-Vorbild: Phantom Blade Zero, Lore aus chinesischen Geister-/Wuxia-Klassikern). Stufe 1: fünf animierte Stilproben im Code (Canvas 2D) zur Stilwahl.
+
+## 2. Regeln
+- Eigenständiges Projekt: Ordner `~/Documents/ANIME - NEUN KLINGEN`, Code auf GitHub (Engelstraenen/neun-klingen, Pages aus `site/`). Nichts aus Dropbox (Eugen 07.12.2026). Die alte Dropbox-Serienbibel „NEUN KLINGEN“ (01.11.) wird NICHT verwendet.
+- Keine Nachbildung von Phantom Blade Zero (Figuren, Namen, Look), nur Genre. Lore nur aus gemeinfreien Quellen.
+- Animationen bewegen sich immer (keine Standbilder), jede Szene 12 s Schleife mit mehreren Einstellungen.
+
+## 4. Werkzeuge (installiert 07.12.2026)
+| Name | wofür |
+|---|---|
+| Blender 5.2 (/Applications) | 3D, Grease Pencil 2D-Animation, Toon-Shading |
+| Krita 5.3 | Frame-by-Frame-Zeichentrick, Hintergründe |
+| Pencil2D 0.7 | einfacher 2D-Zeichentrick |
+| HyperFrames CLI | Motion-Graphics/Titel |
+| Skills (Library, nur hier an) | blender-* (animation, cameras, lighting, materials, modeling, rendering, export, pro-workflow, web-pipeline, text-to-blender), motion-foundations/patterns/advanced, remotion-video-creation, manim-video, shader-gradient, webgpu-threejs-tsl, threejs-textures |
+| OpenToonz, Synfig | von Homebrew gesperrt (Gatekeeper), nicht installiert |
+
+## 7. Befehle
+- Ansehen lokal: `open site/index.html` bzw. Server `python3 -m http.server 4471 -d site`
+- Vorschau-MP4: `python3 tools/render.py [1-5] --fps 30 --w 1280 --h 720` → `vorschau/`
+- Pages: gh-pages als ein Commit aus `main:site` (commit-tree, siehe globale Masterfile)
+
+## 9. Entschieden
+- 07.12.2026: Projekt angelegt, Arbeitstitel NEUN KLINGEN (Ordnername), Held Shen Ye, 5 Stile: Tusche, Schattenspiel, Blutnoir, Talisman, Geisterlaterne.
+
+## 10. Ablage
+Code: dieser Ordner + GitHub. Vorschau-Videos: `vorschau/` (nicht in Git).
