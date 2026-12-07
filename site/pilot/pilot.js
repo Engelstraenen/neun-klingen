@@ -32,7 +32,7 @@ float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*noise(p); p=p*2.
 
 /* ---------- Panels ---------- */
 // nur vorhandene Panels laden; fehlende (P06–P11) werden im Zeitplan aus vorhandenen gebaut
-const IDS = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08'];
+const IDS = ['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08', 'P09', 'P10', 'P11'];
 const tl = new THREE.TextureLoader();
 const loadTex = (u, srgb) => new Promise((res) => tl.load(u, (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; res(t); }, undefined, () => res(null)));
 const small = Math.min(innerWidth, innerHeight) < 700;
@@ -344,7 +344,7 @@ function shots(t) {
     else P('P05', { zoom: lerp(2.2, 1.8, eo(prog(t, 21.6, 23.15))), cx: 0.72, cy: 0.56, px: lerp(0.9, -0.4, prog(t, 21.6, 23.15)), wind: 2 }); // zweiter Gegner
   } else if (t < 26) { // 09 Der Anführer fällt – Zeitlupe
     const k = (t - 23.15) / 2.85;
-    if (H('P09')) P('P09', { zoom: lerp(1.04, 1.16, k), cx: 0.5, cy: 0.5, px: lerp(-0.4, 0.4, k), wind: 0.25 });
+    if (H('P09')) P('P09', { zoom: lerp(1.0, 1.08, k), cx: 0.47, cy: 0.56, px: lerp(-0.4, 0.4, k), wind: 0.25 });
     else P('P05', { zoom: lerp(1.7, 2.05, k), cx: 0.52, cy: lerp(0.7, 0.66, k), px: lerp(-0.4, 0.4, k), wind: 0.25 });
   } else if (t < 28) { // 10 Ryu erkennt die größere Bedrohung
     const k = (t - 26) / 2;
@@ -369,7 +369,7 @@ function frame(t) {
   [sparkA, sparkB, sparkC].forEach((m) => { m.uniforms.uOn.value = 0; m.uniforms.uPR.value = H / 1080; });
   if (t > 17 && t < 20) { fireBurst(sparkA, t, 17.15, [0.78, 0.55], [0.4, 1], 0.8, 0.9, 0.8); fireBurst(sparkC, t, 18.4, [0.8, 0.56], [1, 0.6], 0.7, 0.7, 0.7); }
   if (t > 20 && t < 23.15) { fireBurst(sparkB, t, 20.5, [0.63, 0.52], [0, 1], 2.0, 1.1, 0.9); fireBurst(sparkA, t, 21.6, [0.63, 0.52], [0.2, 1], 1.4, 0.9, 0.8); }
-  if (t > 23.15 && t < 26) { const st = rainTime(t); fireBurst(sparkC, st, rainTime(23.3), [0.52, 0.5], [1, 0.3], 0.6, 0.6, 0.9); }
+  if (t > 23.15 && t < 26) { const st = rainTime(t); fireBurst(sparkC, st, rainTime(23.3), [0.45, 0.6], [1, 0.3], 0.6, 0.6, 0.9); }
   // Blüten
   const pet = (t < 3 ? 0.9 : 0) + (t > 20 && t < 23.15 ? 1 : 0) + (t > 28 && t < 30.6 ? 0.6 : 0);
   petals.uniforms.uOn.value = pet; petals.uniforms.uT.value = rainTime(t); petals.uniforms.uPR.value = H / 1080; petals.uniforms.uWind.value = t > 20 ? 2.2 : 1;
@@ -377,7 +377,7 @@ function frame(t) {
   // Blut-Tusche (P09) und Schnitt-Strich (P06)
   const bk = prog(rainTime(t), rainTime(23.25), rainTime(25.2));
   bloodQ.visible = t > 23.2 && t < 26; bloodQ.material.uniforms.uP.value = eo(bk); bloodQ.material.uniforms.uA.value = 1 - prog(t, 25.7, 26);
-  bloodQ.position.set(0.52, 0.55, 0.85); bloodQ.scale.set(portrait() ? 1.5 : 0.85, (portrait() ? 1.5 : 0.85) * aspect * 0.5, 1); bloodQ.rotation.z = -0.05;
+  bloodQ.position.set(0.42, 0.6, 0.85); bloodQ.scale.set(portrait() ? 1.5 : 0.85, (portrait() ? 1.5 : 0.85) * aspect * 0.5, 1); bloodQ.rotation.z = -0.05;
   slashQ.visible = t > 15.55 && t < 17.2; slashQ.material.uniforms.uP.value = eo(prog(t, 15.6, 15.95)); slashQ.material.uniforms.uA.value = 1 - prog(t, 16.6, 17.1);
   slashQ.position.set(0.5, 0.42, 0.97); slashQ.scale.set(1.25, 1.25 * aspect * 0.5, 1); slashQ.rotation.z = 0.05;
 
@@ -422,7 +422,7 @@ function frame(t) {
   const fr = Math.floor(t * 30); u.uShake.value.set((h1(fr) - 0.5) * 0.02 * shakeA, (h1(fr + 99) - 0.5) * 0.02 * shakeA);
   u.uSpeed.value = (t > 17 && t < 17.7 ? 1 - prog(t, 17.2, 17.7) : 0) + (t > 20.45 && t < 21 ? 1 - prog(t, 20.6, 21) : 0);
   u.uSpeedC.value.set(0.52, 0.5);
-  u.uInk.value = sm(prog(t, 15.0, 15.08)) * (1 - sm(prog(t, 16.2, 16.6))) + sm(prog(t, 23.2, 23.35)) * (1 - sm(prog(t, 24.9, 25.5))) * 0.85;
+  u.uInk.value = sm(prog(t, 15.0, 15.08)) * (1 - sm(prog(t, 16.2, 16.6))) + sm(prog(t, 23.2, 23.35)) * (1 - sm(prog(t, 24.9, 25.5))) * 0.55;
   u.uFade.value = Math.max(1 - prog(t, 0, 0.6), prog(t, 32.3, 33));
   u.uBlack.value = t > 30.6 ? 1 - 0.0 : 0; // Titel auf Schwarz: Szene dunkel, Titel liegt in rt → s. u.
   u.uBlack.value = 0;
