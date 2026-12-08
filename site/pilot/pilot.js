@@ -37,7 +37,7 @@ const tl = new THREE.TextureLoader();
 const loadTex = (u, srgb) => new Promise((res) => tl.load(u, (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; res(t); }, undefined, () => res(null)));
 const small = Math.min(innerWidth, innerHeight) < 700;
 const TEX = {};
-const texReady = window.NK_PAINT ? Promise.resolve().then(() => window.NK_PAINT(THREE, IDS)).then((r) => Object.assign(TEX, r)) : Promise.all(IDS.map(async (id) => {
+const texReady = window.NK_PAINT ? Promise.resolve().then(() => window.NK_PAINT(THREE, IDS, (id, v) => { TEX[id] = v; })).then((r) => Object.assign(TEX, r)) : Promise.all(IDS.map(async (id) => {
   const [img, dep] = await Promise.all([loadTex(`assets/${id.toLowerCase()}${small ? '-m' : ''}.webp?v=1`, true), loadTex(`assets/${id.toLowerCase()}-d.webp?v=1`, false)]);
   TEX[id] = { img, dep };
 }));
@@ -62,13 +62,16 @@ void main(){
   uv.y -= pt.g*(uv.y - .08)*.007*br;                                         // Atmen: Brustkorb hebt und senkt sich
   uv.x -= pt.g*(uv.y - .08)*.0045*sw;                                        // Gewicht verlagert sich
   vec2 fl = vec2(noise(uv*vec2(14.,9.) + vec2(uT*2.6, uT*1.1)), noise(uv*vec2(9.,16.) - vec2(uT*1.9, uT*2.3))) - .5;
-  uv += fl*.022*pt.b*uWind;                                                  // Saum und Haar wehen
+  uv += fl*.011*pt.b*uWind;                                                  // Saum und Haar wehen
   uv.y += sin(uv.x*48. - uT*7.5 + uv.y*12.)*.0042*pt.r*uWind;               // Banner und Schärpen schlagen Wellen
   uv.x += sin(uv.y*36. - uT*5.2)*.0024*pt.r*uWind;
   vec2 w = vec2(noise(uv*vec2(5.,8.)+vec2(uT*.9,uT*1.7)), noise(uv*vec2(7.,5.)-vec2(uT*1.3,uT*.6))) - .5;
   uv += w*.006*uWind*near;                                                     // Wind in Haar, Stoff, Blüten
   uv = clamp(uv, .001, .999);
-  vec3 c = texture2D(tImg, uv).rgb;
+  // Tiefenschärfe: Ferne weich wie eine Kameralinse, Nähe scharf (nimmt der Vektor-Tusche die harten Stufen)
+  float rad = mix(.0013, .00035, smoothstep(.2, .55, d)) / uZoom;
+  vec3 c = texture2D(tImg, uv).rgb * .2;
+  for (int i = 0; i < 8; i++) { float a = float(i)*.785 + .39; c += texture2D(tImg, uv + vec2(cos(a), sin(a)*1.78)*rad).rgb * .1; }
   float L = dot(c, vec3(.299,.587,.114));
   float red = smoothstep(.08,.25, c.r - max(c.g,c.b));
   // Wasserfälle/helle Flächen im Hintergrund fließen
@@ -81,6 +84,12 @@ void main(){
   float m2 = fbm(uv*vec2(4.5,7.)-vec2(uT*.08, 0.));
   c = mix(c, vec3(.859,.824,.784), clamp((m*.55+m2*.35-.25)*uMist*(1.-d)*1.4, 0., .6));
   c = mix(c, vec3(dot(c, vec3(.33))), uDesat);
+  // Licht: kühles Mondlicht in den Schatten, warme Spitzen, etwas mehr Kontrast und Farbe
+  float lum = dot(c, vec3(.299,.587,.114));
+  c = mix(c, c*vec3(.88,.96,1.1), (1.-smoothstep(.0,.45,lum))*.5);
+  c = mix(c, c*vec3(1.08,1.0,.9), smoothstep(.55,1.,lum)*.4);
+  c = mix(vec3(lum), c, 1.18);
+  c = (c - .5)*1.02 + .51;
   c *= uBright;
   // Comic-Rahmen
   vec2 e = min(vUv, 1.-vUv)*uBoxPx;
@@ -293,6 +302,12 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
   void main(){
     vec2 uv = vUv + uShake;
     vec3 c = texture2D(tScene, uv).rgb;
+    // Leuchten: Laternen, Glut, Mond, Funken strahlen in Regen und Nebel aus
+    vec3 glow = vec3(0.);
+    for (int i = 0; i < 12; i++) { float a = float(i)*.5236; for (int r = 1; r <= 2; r++) {
+      vec3 s = texture2D(tScene, uv + vec2(cos(a)/uRes.x*uRes.y, sin(a))*.012*float(r)).rgb;
+      float w = clamp((s.r - s.b)*4., 0., 1.); glow += s * max(max(s.r,max(s.g,s.b)) - .55, 0.) * (.15 + w) * (1.0/float(r)); } }
+    c += glow * .22;
     if (uGAmt > 0.) {   // Farbgrading: Helligkeit -> Schatten/Mitte/Licht, Rot -> Akzent
       float gL = dot(c, vec3(.299,.587,.114)); float gR = smoothstep(.06,.22, c.r - max(c.g,c.b));
       float k = pow(clamp(gL*1.15, 0., 1.), .75);
@@ -463,7 +478,7 @@ addEventListener('resize', resize); resize();
 let t = 0, playing = true, prev = performance.now();
 const playB = document.getElementById('play');
 // Tonspur: von tools/ton.py im Code synthetisiert (onetake-Tonpalette + Wuxia-Materialien + lokale Stimmen)
-const TON = new URL('./ton.m4a?v=2', import.meta.url).href;
+const TON = new URL('./ton.m4a?v=3', import.meta.url).href;
 const snd = (() => { const a = new Audio(); a.preload = 'auto'; a.src = TON; return {
   start(t) { a.currentTime = Math.min(t, LEN - 0.05); a.play().catch(() => {}); }, stop() { a.pause(); }, loop() { a.currentTime = 0; a.play().catch(() => {}); },
   drift(t) { if (!a.paused && Math.abs(a.currentTime - t) > 0.12) a.currentTime = t; } }; })(), sndOn = { v: false };

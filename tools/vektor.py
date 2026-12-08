@@ -84,6 +84,39 @@ def color_svg(img, stufen, eps):
             f'<rect width="{W}" height="{H}" fill="{pal_color(bg)}"/>' + ''.join(body) + '</svg>')
 
 
+def farb_svg(img, k=20, eps=1.0, sat=1.3, tw=1280):
+    """Echte Farben: k-Means in Lab über das ganze Panel, Sättigung angehoben, Flächen nach Helligkeit gestapelt
+    (jede Ebene deckt alles Dunklere mit ab -> keine Fugen zwischen den Farben)."""
+    W_, H_ = tw, tw * 9 // 16
+    img = cv2.resize(img, (W_, H_), interpolation=cv2.INTER_AREA)
+    img = cv2.bilateralFilter(img, 7, 35, 5)
+    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)
+    lab[..., 1:] = (lab[..., 1:] - 128) * sat + 128                       # mehr Farbe
+    sm = lab[::4, ::4].reshape(-1, 3)
+    crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.5)
+    _, _, cen = cv2.kmeans(sm, k, None, crit, 3, cv2.KMEANS_PP_CENTERS)
+    w = np.array([1.0, 1.4, 1.4], np.float32)                               # Farbtöne stärker gewichten als Helligkeit
+    flat = lab.reshape(-1, 3); lbl = np.zeros(len(flat), np.int32); best = np.full(len(flat), 1e18)
+    for i, c in enumerate(cen):
+        d = (((flat - c) * w) ** 2).sum(1); m = d < best; best[m] = d[m]; lbl[m] = i
+    lbl = lbl.reshape(H_, W_)
+    order = np.argsort(-cen[:, 0])                                          # hell -> dunkel
+    rank = np.empty(k, np.int32); rank[order] = np.arange(k); rk = rank[lbl]
+    rgb = cv2.cvtColor(np.clip(cen, 0, 255).astype(np.uint8)[None], cv2.COLOR_LAB2RGB)[0]
+    masks, cols = [], []
+    for r_ in range(1, k):
+        masks.append((rk >= r_).astype(np.uint8) * 255); c = rgb[order[r_]]; cols.append(f'#{c[0]:02x}{c[1]:02x}{c[2]:02x}')
+    # Laternen, Glut, Mond: kleine warme/helle Lichter bekommen eigene Ebenen (k-Means verschluckt sie sonst)
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV); hh, ss, vv = [x.astype(np.int16) for x in cv2.split(hsv)]
+    warm = ((hh < 22) | (hh > 170)) & (ss > 90) & (vv > 150)
+    for th, col in [(150, '#d9542b'), (190, '#f08a3c'), (225, '#ffd08a')]:
+        masks.append((warm & (vv >= th)).astype(np.uint8) * 255); cols.append(col)
+    c0 = rgb[order[0]]
+    body = layers(masks, cols, eps, 3)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W_} {H_}" width="{W}" height="{H}" shape-rendering="geometricPrecision">'
+            f'<rect width="{W_}" height="{H_}" fill="#{c0[0]:02x}{c0[1]:02x}{c0[2]:02x}"/>' + ''.join(body) + '</svg>')
+
+
 def depth_svg(dimg, n=10):
     d = cv2.resize(cv2.cvtColor(dimg, cv2.COLOR_BGR2GRAY), (W // 2, H // 2), interpolation=cv2.INTER_AREA)
     d = cv2.GaussianBlur(d, (0, 0), 3)
@@ -144,7 +177,7 @@ def part_svg(img, dimg, pid=''):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('ids', nargs='*'); ap.add_argument('--stufen', type=int, default=9); ap.add_argument('--eps', type=float, default=0.9); ap.add_argument('--nur-teile', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('ids', nargs='*'); ap.add_argument('--stufen', type=int, default=9); ap.add_argument('--eps', type=float, default=0.9); ap.add_argument('--nur-teile', action='store_true'); ap.add_argument('--grau', action='store_true'); ap.add_argument('--k', type=int, default=26); ap.add_argument('--tw', type=int, default=1280)
     a = ap.parse_args(); OUT.mkdir(parents=True, exist_ok=True)
     ids = a.ids or [f'P{i:02d}' for i in range(1, 12)]
     for pid in ids:
@@ -152,7 +185,7 @@ if __name__ == '__main__':
         dimg = cv2.imread(str(DEP / f'{pid.lower()}-d.webp'))
         if a.nur_teile:
             t = part_svg(img, dimg, pid); (OUT / f'{pid.lower()}-t.svg').write_text(t); print(pid, f'Teile {len(t) / 1e3:.0f} KB'); continue
-        svg = color_svg(img, a.stufen, a.eps); (OUT / f'{pid.lower()}.svg').write_text(svg)
+        svg = color_svg(img, a.stufen, a.eps) if a.grau else farb_svg(img, a.k, a.eps, tw=a.tw); (OUT / f'{pid.lower()}.svg').write_text(svg)
         dsv = depth_svg(dimg); (OUT / f'{pid.lower()}-d.svg').write_text(dsv)
         tsv = part_svg(img, dimg, pid); (OUT / f'{pid.lower()}-t.svg').write_text(tsv)
         print(pid, f'{len(svg) / 1e6:.1f} MB', f'Tiefe {len(dsv) / 1e3:.0f} KB')
