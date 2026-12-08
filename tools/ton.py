@@ -101,6 +101,10 @@ def build():
     def place(sig, t, *a, **k):                               # Ausklang am Filmende abschneiden
         room = len(s.dry) - int(t * SR); _place(np.asarray(sig)[:room], t, *a, **k)
     s.place = place
+    vo = Score(dur=T, T60=1.2); _vp = vo.place
+    def vplace(sig, t, *a, **k):
+        room = len(vo.dry) - int(t * SR); _vp(np.asarray(sig)[:room], t, *a, **k)
+    vo.place = vplace   # eigene Stimmenspur: Stimmen immer vorn
     # Musik und Atmo: im Code komponiert, mit gesampelten Instrumenten/Aufnahmen gespielt (tools/musik.py)
     import wave as _w
     if not (ROOT / 'vorschau' / 'musik.wav').exists(): subprocess.run([sys.executable, str(ROOT / 'tools' / 'musik.py')], check=True)
@@ -120,8 +124,8 @@ def build():
         elif k == 'bubble':
             s.place(wood(260, .1), t, .3 * v, pan=p, send=.25)
             if e.get('line'):
-                vs = stimme(e['line']); s.place(vs, t + .15, 1.0, pan=p * .3, send=.18 if e['line'] != 'maske' else .3)
-                if e['line'] == 'krieg': s.place(stimme('krieg_f'), t + .1, .35, pan=-.4, send=.6, pan_to=.4)
+                vs = stimme(e['line']); vo.place(vs, t + .15, 1.0, pan=p * .3, send=.18 if e['line'] != 'maske' else .3)
+                if e['line'] == 'krieg': vo.place(stimme('krieg_f'), t + .1, .35, pan=-.4, send=.6, pan_to=.4)
                 voice_win.append((t + .1, t + .25 + len(vs) / SR))
         elif k == 'thunder': s.place(rumble(), t, .4 * v, send=.6)   # Hauptdonner kommt als Aufnahme aus atmo.wav
         elif k == 'shatter': s.place(shatter(), t, .9 * v, pan=p, send=.5); s.place(sub(48, 1.2), t, .8, send=.4); s.place(steel(1250, 1.4), t + .02, .5)
@@ -135,9 +139,11 @@ def build():
         elif k == 'title': s.place(gong(), t, .6, send=.7)
     m = s.mix(peak_db=-6)
     n = len(m); duck = np.ones(n); tn = np.arange(n) / SR
-    for a, b in voice_win: duck *= 1 - .6 * np.clip(np.minimum((tn - a + .15) / .15, (b + .3 - tn) / .3), 0, 1)   # Betten unter Stimmen absenken
+    for a, b in voice_win: duck *= 1 - .75 * np.clip(np.minimum((tn - a + .15) / .15, (b + .3 - tn) / .3), 0, 1)   # Betten unter Stimmen absenken
     beds = atmo[:n] * duck[:n, None] * .55 + musik[:n] * (1 - (1 - duck[:n, None]) * .7) * .8
-    beds[:, 0] *= 1.0; out = m + beds
+    vm = vo.mix(peak_db=-6)[:n]
+    # Mischung (Eugen 08.12.: Musik + Effekte zu laut): Effekte -8 dB, Betten -7 dB gegenüber den Stimmen
+    out = m * .4 * duck[:, None] ** .5 + beds * .45 + vm * 1.0
     fade = np.interp(np.arange(n) / SR, [0, .6, 32.2, 33], [0, 1, 1, 0]); out *= fade[:, None]
     out = sat(out / np.abs(out).max() * .95, 1.2)
     wav = ROOT / 'vorschau' / 'ton.wav'; wav.parent.mkdir(exist_ok=True)

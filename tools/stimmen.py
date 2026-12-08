@@ -1,4 +1,6 @@
-"""Stimmen für den RYU-Pilot, lokal erzeugt (Piper, deutsche Stimmen, offline) und im Code zur Figur geformt.
+"""Stimmen für den RYU-Pilot, lokal erzeugt und im Code zur Figur geformt.
+Sprecher: Chatterbox Multilingual (MIT, lokal, Gefühlsregler, tools/stimmen_cb.py). Die Klangfarbe der Männer
+kommt aus Referenzsätzen der freien Piper-Stimme Thorsten (CC0), Mei nutzt die eingebaute Chatterbox-Stimme.
 Mei: kühl, nah. Maskenkrieger: tiefer, hinter Eisen (Kammfilter + Verzerrung). Teaser: tiefer Erzähler, Flüstern darunter.
 
 python3 tools/stimmen.py  -> vorschau/stimmen/<id>.wav (48 kHz mono), von tools/ton.py eingemischt
@@ -32,7 +34,7 @@ def piper(text, voice, spk, ls):
 
 def to48(f, semis):
     """Tonhöhe verschieben (ohne Tempo zu ändern) und auf 48 kHz bringen"""
-    with wave.open(f) as w: sr = w.getframerate()
+    sr = int(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=sample_rate', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout.strip())
     r = 2 ** (semis / 12)
     o = f + '.48.wav'
     af = f'asetrate={sr * r:.0f},aresample={SR},atempo={1 / r:.4f}' if semis else f'aresample={SR}'
@@ -63,6 +65,37 @@ def shape(x, kind):
     return x[max(0, k[0] - 480):k[-1] + 2400] if len(k) else x
 
 
+CB = pathlib.Path.home() / 'Library/Caches/chatterbox'
+CAST = {
+    # id: (Text, Referenz (Piper-Stimme, Sprecher) oder None, Gefühl 0..1+, cfg, Halbtöne, Charakter)
+    'mei':     ('Du bist zu spät, Ryu.', None, 0.55, 0.35, 0, 'mei'),
+    'maske':   ('Dann beenden wir es hier.', ('de_DE-thorsten_emotional-medium', 1), 0.9, 0.3, -3, 'maske'),
+    'krieg':   ('Der Krieg ... hat erst begonnen.', ('de_DE-thorsten-high', None), 0.65, 0.25, -2, 'erzaehler'),
+    'krieg_f': ('Der Krieg ... hat erst begonnen.', ('de_DE-thorsten_emotional-medium', 7), 0.4, 0.3, -2, 'fluester'),
+}
+REFTEXT = 'Im Regen über der Tempelstadt wartet niemand mehr auf ihn. Er trägt sein Schwert, seinen Namen hat er längst verloren.'
+
+
+def main_cb():
+    import json
+    OUT.mkdir(parents=True, exist_ok=True); refdir = OUT / 'ref'; refdir.mkdir(exist_ok=True); jobs = []
+    for lid, (text, ref, exa, cfg, semis, kind) in CAST.items():
+        rp = None
+        if ref:
+            rp = refdir / f'{ref[0]}-{ref[1]}.wav'
+            if not rp.exists():
+                x = to48(piper(REFTEXT, ref[0], ref[1], 1.0), 0)
+                with wave.open(str(rp), 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x / np.abs(x).max() * .9 * 32767).astype(np.int16).tobytes())
+        jobs.append({'id': lid, 'text': text, 'ref': str(rp) if rp else None, 'exaggeration': exa, 'cfg': cfg, 'out': str(OUT / f'{lid}-roh.wav')})
+    jf = OUT / 'jobs.json'; jf.write_text(json.dumps(jobs))
+    subprocess.run([str(CB / 'venv/bin/python'), str(ROOT / 'tools' / 'stimmen_cb.py'), str(jf)], check=True)
+    for lid, (text, ref, exa, cfg, semis, kind) in CAST.items():
+        x = shape(to48(str(OUT / f'{lid}-roh.wav'), semis), kind)
+        with wave.open(str(OUT / f'{lid}.wav'), 'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype(np.int16).tobytes())
+        print(lid, f'{len(x) / SR:.2f} s')
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for lid, (text, voice, spk, ls, semis, kind) in LINES.items():
@@ -73,4 +106,5 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    main() if '--piper' in sys.argv else main_cb()

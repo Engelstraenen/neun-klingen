@@ -59,14 +59,14 @@ void main(){
   // Einzelteile: G = Figur (atmet, wiegt), B = Silhouettenrand (Mantelsaum, Haar, Schärpe), R = Stoff/Banner/Blüten
   vec3 pt = uHasPart > 0. ? texture2D(tPart, uv).rgb : vec3(0.);
   float br = sin(uT*1.75), sw = sin(uT*.83 + 1.3);
-  uv.y -= pt.g*(uv.y - .08)*.007*br;                                         // Atmen: Brustkorb hebt und senkt sich
-  uv.x -= pt.g*(uv.y - .08)*.0045*sw;                                        // Gewicht verlagert sich
+  uv.y -= pt.g*(uv.y - .08)*.011*br;                                         // Atmen: Brustkorb hebt und senkt sich
+  uv.x -= pt.g*(uv.y - .08)*.007*sw;                                        // Gewicht verlagert sich
   vec2 fl = vec2(noise(uv*vec2(14.,9.) + vec2(uT*2.6, uT*1.1)), noise(uv*vec2(9.,16.) - vec2(uT*1.9, uT*2.3))) - .5;
-  uv += fl*.011*pt.b*uWind;                                                  // Saum und Haar wehen
-  uv.y += sin(uv.x*48. - uT*7.5 + uv.y*12.)*.0042*pt.r*uWind;               // Banner und Schärpen schlagen Wellen
-  uv.x += sin(uv.y*36. - uT*5.2)*.0024*pt.r*uWind;
+  uv += fl*.018*pt.b*uWind;                                                  // Saum und Haar wehen
+  uv.y += sin(uv.x*48. - uT*7.5 + uv.y*12.)*.0065*pt.r*uWind;               // Banner und Schärpen schlagen Wellen
+  uv.x += sin(uv.y*36. - uT*5.2)*.0038*pt.r*uWind;
   vec2 w = vec2(noise(uv*vec2(5.,8.)+vec2(uT*.9,uT*1.7)), noise(uv*vec2(7.,5.)-vec2(uT*1.3,uT*.6))) - .5;
-  uv += w*.006*uWind*near;                                                     // Wind in Haar, Stoff, Blüten
+  uv += w*.009*uWind*near;                                                     // Wind in Haar, Stoff, Blüten
   uv = clamp(uv, .001, .999);
   // Tiefenschärfe: Ferne weich wie eine Kameralinse, Nähe scharf (nimmt der Vektor-Tusche die harten Stufen)
   float rad = mix(.0013, .00035, smoothstep(.2, .55, d)) / uZoom;
@@ -82,14 +82,18 @@ void main(){
   // Nebel zieht durch die Ferne
   float m = fbm(uv*vec2(2.2,3.6)+vec2(uT*.045, -uT*.012));
   float m2 = fbm(uv*vec2(4.5,7.)-vec2(uT*.08, 0.));
-  c = mix(c, vec3(.859,.824,.784), clamp((m*.55+m2*.35-.25)*uMist*(1.-d)*1.4, 0., .6));
+  c = mix(c, vec3(.66,.78,.94), clamp((m*.55+m2*.35-.25)*uMist*(1.-d)*1.4, 0., .6));
   c = mix(c, vec3(dot(c, vec3(.33))), uDesat);
   // Licht: kühles Mondlicht in den Schatten, warme Spitzen, etwas mehr Kontrast und Farbe
   float lum = dot(c, vec3(.299,.587,.114));
-  c = mix(c, c*vec3(.88,.96,1.1), (1.-smoothstep(.0,.45,lum))*.5);
-  c = mix(c, c*vec3(1.08,1.0,.9), smoothstep(.55,1.,lum)*.4);
-  c = mix(vec3(lum), c, 1.18);
-  c = (c - .5)*1.02 + .51;
+  c = mix(c, c*vec3(.78,.98,1.22), (1.-smoothstep(.0,.5,lum))*.75);        // Mondlicht: Schatten blaugrün
+  c = mix(c, c*vec3(1.2,1.02,.78), smoothstep(.45,1.,lum)*.7);              // Laternenlicht: Spitzen bernstein
+  c = mix(c, c*vec3(1.35,.82,.8), red*.8);                                   // Rot (Banner, Blut, Laternen) satt
+  float sat = max(c.r,max(c.g,c.b)) - min(c.r,min(c.g,c.b));
+  c = mix(c, c*vec3(.72,.92,1.3), (1.-d)*(1.-red)*.42);                     // Ferne: Mondblau, Nähe bleibt warm
+  c = mix(c, c*vec3(1.12,.98,.86), near*(1.-red)*.3);
+  c = mix(vec3(lum), c, 1.55 + (1.-smoothstep(.0,.35,sat))*.5);             // Farbe: blasse Töne stärker anheben
+  c = (c - .5)*1.08 + .5;
   c *= uBright;
   // Comic-Rahmen
   vec2 e = min(vUv, 1.-vUv)*uBoxPx;
@@ -126,7 +130,10 @@ function drawPanel(slot, o) {
   const bw = (Math.max(q[1][0], q[2][0]) - Math.min(q[0][0], q[3][0])) * W, bh = (Math.max(q[2][1], q[3][1]) - Math.min(q[0][1], q[1][1])) * H;
   m.tImg.value = T.img; m.tDep.value = T.dep || T.img; m.tPart.value = T.part || T.img; m.uHasPart.value = T.part ? 1 : 0; m.uImgA.value = T.img.image.width / T.img.image.height;
   m.uBoxA.value = bw / bh; m.uBoxPx.value.set(bw, bh);
-  m.uZoom.value = o.zoom ?? 1; m.uC.value.set(o.cx ?? 0.5, o.cy ?? 0.5); m.uPar.value.set(o.px ?? 0, o.py ?? 0);
+  // Handkamera: langsames Schweben, leichter Atem-Zoom, Parallaxe kräftiger (mehr Raum)
+  const tt = o.t, z = o.zoom ?? 1, hk = 0.0055 / z;
+  const hx = (Math.sin(tt * 0.61 + slot) * 0.6 + Math.sin(tt * 1.37 + 2.1) * 0.4) * hk, hy = (Math.sin(tt * 0.47 + 1.3) * 0.6 + Math.sin(tt * 1.13 + 0.4) * 0.4) * hk;
+  m.uZoom.value = z * (1.012 + Math.sin(tt * 0.39) * 0.008); m.uC.value.set((o.cx ?? 0.5) + hx, (o.cy ?? 0.5) + hy); m.uPar.value.set((o.px ?? 0) * 1.6, (o.py ?? 0) * 1.6 + Math.sin(tt * 0.5) * 0.25);
   m.uWind.value = o.wind ?? 1; m.uMist.value = o.mist ?? 1; m.uBright.value = o.bright ?? 1; m.uAlpha.value = o.alpha ?? 1;
   m.uFlow.value = o.flow ?? 0; m.uFlicker.value = o.flicker ?? 1; m.uBorder.value = (o.border ?? 0) * (H / 1080); m.uDesat.value = o.desat ?? 0;
   m.uT.value = o.t; mesh.renderOrder = slot; mesh.visible = true;
@@ -478,7 +485,7 @@ addEventListener('resize', resize); resize();
 let t = 0, playing = true, prev = performance.now();
 const playB = document.getElementById('play');
 // Tonspur: von tools/ton.py im Code synthetisiert (onetake-Tonpalette + Wuxia-Materialien + lokale Stimmen)
-const TON = new URL('./ton.m4a?v=3', import.meta.url).href;
+const TON = new URL('./ton.m4a?v=4', import.meta.url).href;
 const snd = (() => { const a = new Audio(); a.preload = 'auto'; a.src = TON; return {
   start(t) { a.currentTime = Math.min(t, LEN - 0.05); a.play().catch(() => {}); }, stop() { a.pause(); }, loop() { a.currentTime = 0; a.play().catch(() => {}); },
   drift(t) { if (!a.paused && Math.abs(a.currentTime - t) > 0.12) a.currentTime = t; } }; })(), sndOn = { v: false };
