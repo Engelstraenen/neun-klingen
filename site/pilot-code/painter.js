@@ -22,7 +22,9 @@ function mk() {
 }
 const gray = (z) => { const g = Math.round(Math.max(0, Math.min(1, z)) * 255); return `rgb(${g},${g},${g})`; };
 function fill(P, path, style, z, alpha = 1) {
-  P.c.save(); P.c.globalAlpha = alpha; P.c.fillStyle = style; P.c.fill(path); P.c.restore();
+  P.c.save(); P.c.globalAlpha = alpha; P.c.fillStyle = style;
+  if (z != null && z < 0.4) P.c.filter = `blur(${((0.4 - z) * 9).toFixed(1)}px)`; // Ferne wird weich wie Tusche auf nassem Papier
+  P.c.fill(path); P.c.restore();
   if (z != null) { P.d.save(); P.d.globalAlpha = Math.min(1, alpha * 1.4); P.d.fillStyle = gray(z); P.d.fill(path); P.d.restore(); }
 }
 function stroke(P, path, style, w, z, alpha = 1, cap = 'round') {
@@ -159,39 +161,40 @@ function blossoms(P, x, y, rad, z, r) {
   }
 }
 
-/* ---------- Figuren ---------- */
-// zerfetzter Saum: Zickzack mit Zufall
-function tatters(x0, x1, y, depth, r, sway = 0) {
-  const pts = []; const n = 14;
-  for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t + sway * t; pts.push([x, y + (i % 2 ? depth * (0.4 + r() * 0.8) : r() * depth * 0.2)]); }
-  return pts;
+/* ---------- Figuren (Silhouetten mit Streiflicht, Schattengesichter, wehende Bänder) ---------- */
+const LIGHT = [0.75, -0.66]; // Mondlicht von oben rechts
+const RIM = '#e4ddd1';
+// Fläche in Tusche füllen und auf der Lichtseite eine helle Kante stehen lassen
+function rimFill(P, path, z, col = RIM, d = 5, a = 0.9, L = LIGHT, base = INK) {
+  fill(P, path, base, z);
+  P.c.save(); P.c.clip(path);
+  P.c.globalAlpha = a; P.c.fillStyle = col; P.c.fillRect(0, 0, W, H);
+  P.c.globalAlpha = 1; P.c.translate(-L[0] * d, -L[1] * d); P.c.fillStyle = base; P.c.fill(path);
+  P.c.restore();
 }
-// Ryu von hinten / Halbprofil, stehend. (x,y) = Füße, s = Körperhöhe
-function ryuStand(P, x, y, s, z, wind = -1, seed = 11) {
-  const r = rng(seed), u = s / 100;
-  // wehende Mantelfetzen hinter ihm
-  for (let i = 0; i < 6; i++) {
-    const sy = y - u * (70 - i * 9), p = poly([[x - u * 4, sy], [x + wind * u * (40 + r() * 34), sy + u * (6 + r() * 10)], [x + wind * u * (30 + r() * 30), sy + u * (14 + r() * 8)], [x - u * 2, sy + u * 12]]);
-    fill(P, p, INK, z - 0.02, 0.85);
+// spitz zulaufendes Band entlang einer Punktliste (Haar, Stoff, Schärpe)
+function ribbon(P, pts, w0, w1, style, z, alpha = 1) {
+  const n = pts.length, Lp = [], Rp = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    let tx = b[0] - a[0], ty = b[1] - a[1]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+    const w = w0 + (w1 - w0) * (i / (n - 1));
+    Lp.push([pts[i][0] - ty * w, pts[i][1] + tx * w]); Rp.push([pts[i][0] + ty * w, pts[i][1] - tx * w]);
   }
-  // Mantel
-  const coat = [[x - u * 9, y - u * 78], [x + u * 9, y - u * 78], [x + u * 15, y - u * 52], [x + u * 18, y - u * 14],
-    ...tatters(x + u * 18, x - u * 20, y - u * 14, u * 14, r, wind * u * 4).slice(1), [x - u * 16, y - u * 50]];
-  fill(P, poly(coat), INK, z);
-  // Beine
-  fill(P, poly([[x - u * 7, y - u * 12], [x - u * 2, y - u * 12], [x - u * 3, y], [x - u * 9, y]]), INK, z);
-  fill(P, poly([[x + u * 2, y - u * 12], [x + u * 7, y - u * 12], [x + u * 9, y], [x + u * 3, y]]), INK, z);
-  // rote Schärpe + flatternde Enden
-  fill(P, poly([[x - u * 13, y - u * 50], [x + u * 15, y - u * 52], [x + u * 15, y - u * 47], [x - u * 13, y - u * 45]]), RED, z + 0.01);
-  const sash = new Path2D(); sash.moveTo(x - u * 10, y - u * 47); sash.bezierCurveTo(x + wind * u * 16, y - u * 44, x + wind * u * 22, y - u * 30, x + wind * u * 34, y - u * 34);
-  stroke(P, sash, RED2, u * 3, z + 0.01);
-  // Schwert schräg über dem Rücken
-  const sw = new Path2D(); sw.moveTo(x - u * 14, y - u * 30); sw.lineTo(x + u * 12, y - u * 74); stroke(P, sw, '#2b2826', u * 2.2, z + 0.02);
-  const hilt = new Path2D(); hilt.moveTo(x + u * 10, y - u * 70); hilt.lineTo(x + u * 15, y - u * 80); stroke(P, hilt, RED, u * 2.4, z + 0.02);
-  // Kopf + silbernes Haar + Strohhut
-  const head = new Path2D(); head.ellipse(x, y - u * 82, u * 5.5, u * 6.5, 0, 0, 7); fill(P, head, INK2, z + 0.01);
-  for (let i = 0; i < 18; i++) { const p = new Path2D(); const hx = x + (r() - 0.5) * u * 9; p.moveTo(hx, y - u * 84); p.quadraticCurveTo(hx + wind * u * 6, y - u * 78, hx + wind * u * (10 + r() * 10), y - u * (70 + r() * 6)); stroke(P, p, '#d6d1c8', u * 0.5, null, 0.55); }
-  hat(P, x, y - u * 86, u * 26, u * 9, z + 0.03, -0.05);
+  const p = new Path2D(); p.moveTo(...Lp[0]);
+  for (let i = 1; i < n; i++) { const m = [(Lp[i - 1][0] + Lp[i][0]) / 2, (Lp[i - 1][1] + Lp[i][1]) / 2]; p.quadraticCurveTo(...Lp[i - 1], ...m); }
+  p.lineTo(...Lp[n - 1]); p.lineTo(...Rp[n - 1]);
+  for (let i = n - 2; i >= 0; i--) { const m = [(Rp[i + 1][0] + Rp[i][0]) / 2, (Rp[i + 1][1] + Rp[i][1]) / 2]; p.quadraticCurveTo(...Rp[i + 1], ...m); }
+  p.lineTo(...Rp[0]); p.closePath();
+  fill(P, p, style, z, alpha);
+  return p;
+}
+const curve = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
+// zerfetzter Saum
+function tatters(x0, x1, y, depth, r, sway = 0) {
+  const pts = []; const n = 16;
+  for (let i = 0; i <= n; i++) { const t = i / n; pts.push([x0 + (x1 - x0) * t + sway * t, y + (i % 2 ? depth * (0.5 + r() * 0.9) : r() * depth * 0.25)]); }
+  return pts;
 }
 function hat(P, x, y, w, h, z, tilt = 0) {
   const c = Math.cos(tilt), s = Math.sin(tilt);
@@ -199,109 +202,142 @@ function hat(P, x, y, w, h, z, tilt = 0) {
   const p = new Path2D(); const a = T([-w, h * 0.35]), b = T([w, h * 0.35]), tip = T([0, -h]);
   p.moveTo(...a); p.quadraticCurveTo(...T([-w * 0.4, -h * 0.25]), ...tip); p.quadraticCurveTo(...T([w * 0.4, -h * 0.25]), ...b);
   p.quadraticCurveTo(...T([0, h * 0.62]), ...a); p.closePath();
-  fill(P, p, lin(P, x, y - h, x, y + h * 0.5, [[0, '#5d574f'], [0.6, '#2b2724'], [1, '#141211']]), z);
-  for (let i = -6; i <= 6; i++) { const q = new Path2D(); q.moveTo(...tip); q.lineTo(...T([w * i / 6.5, h * 0.4])); stroke(P, q, '#7a736a', Math.max(1, w * 0.012), null, 0.35); }
+  fill(P, p, lin(P, x - w, y - h, x + w, y + h * 0.4, [[0, '#2a2622'], [0.55, '#4f4943'], [0.8, '#8a8278'], [1, '#2a2622']]), z);
+  for (let i = -8; i <= 8; i++) { const q = new Path2D(); q.moveTo(...tip); q.lineTo(...T([w * i / 8.5, h * 0.42])); stroke(P, q, i > 0 ? '#a39a8e' : '#5a534c', Math.max(1, w * 0.01), null, 0.35); }
+  for (let k = 1; k <= 3; k++) { const q = new Path2D(); q.moveTo(...T([-w * k / 3.6, -h + h * 1.3 * k / 3.6])); q.lineTo(...T([w * k / 3.6, -h + h * 1.3 * k / 3.6])); stroke(P, q, '#6f675e', Math.max(1, w * 0.008), null, 0.3); }
+  const edge = new Path2D(); edge.moveTo(...T([w * 0.1, h * 0.55])); edge.quadraticCurveTo(...T([w * 0.6, h * 0.5]), ...b); stroke(P, edge, RIM, Math.max(1.5, w * 0.012), null, 0.8);
+  return p;
 }
-// Gesicht im Anime-Stil: Nahaufnahme, Blick nach links (dir=-1) oder frontal (dir=0)
-function face(P, x, y, s, z, dir = -1, opts = {}) {
-  const r = rng(77);
-  const skin = lin(P, x - s, y - s, x + s, y + s, [[0, '#cfc6ba'], [0.6, '#9c938a'], [1, '#4b4541']]);
-  // Hals + Kragen
-  fill(P, poly([[x - s * 0.3, y + s * 0.6], [x + s * 0.35, y + s * 0.6], [x + s * 0.45, y + s * 1.4], [x - s * 0.4, y + s * 1.4]]), '#6f6760', z);
-  const coat = poly([[x - s * 2.6, H + 10], [x - s * 1.2, y + s * 0.95], [x - s * 0.2, y + s * 1.25], [x + s * 0.9, y + s * 0.85], [x + s * 2.8, H + 10]]);
-  fill(P, coat, INK, z + 0.02);
-  for (let i = 0; i < 90; i++) { const p = new Path2D(); const px = x + (r() - 0.5) * s * 5, py = y + s * (1.2 + r() * 1.8); p.moveTo(px, py); p.lineTo(px + (r() - 0.5) * s * 0.4, py + s * (0.1 + r() * 0.3)); stroke(P, p, r() < 0.5 ? '#3a3633' : '#b8b1a6', 1 + r() * 2.5, null, 0.35); }
-  // Gesicht (Kinnlinie)
-  const f = new Path2D(); const k = dir * s * 0.18;
-  f.moveTo(x - s * 0.62 + k, y - s * 0.55); f.quadraticCurveTo(x - s * 0.7 + k, y + s * 0.15, x - s * 0.25 + k * 2.2, y + s * 0.62);
-  f.quadraticCurveTo(x + k * 1.5, y + s * 0.82, x + s * 0.3 + k, y + s * 0.55); f.quadraticCurveTo(x + s * 0.66, y + s * 0.05, x + s * 0.6, y - s * 0.6); f.closePath();
-  fill(P, f, skin, z + 0.03);
-  // Schatten unter dem Hut
-  P.c.save(); P.c.globalAlpha = 0.75; P.c.fillStyle = lin(P, 0, y - s * 0.7, 0, y + s * 0.05, [[0, '#0d0c0c'], [1, 'rgba(13,12,12,0)']]); P.c.fill(f); P.c.restore();
-  // Augen (scharf, schmal)
-  const eye = (ex, ey, w) => {
-    const e = new Path2D(); e.moveTo(ex - w, ey); e.quadraticCurveTo(ex, ey - w * 0.42, ex + w, ey - w * 0.08); e.quadraticCurveTo(ex, ey + w * 0.22, ex - w, ey); e.closePath();
-    fill(P, e, '#d9d4cb', z + 0.04);
-    const ir = new Path2D(); ir.arc(ex + dir * w * 0.15, ey - w * 0.06, w * 0.28, 0, 7); fill(P, ir, '#3b3936', z + 0.04);
-    const pu = new Path2D(); pu.arc(ex + dir * w * 0.15, ey - w * 0.06, w * 0.12, 0, 7); fill(P, pu, INK, z + 0.04);
-    const hl = new Path2D(); hl.arc(ex + dir * w * 0.1 + w * 0.08, ey - w * 0.14, w * 0.06, 0, 7); fill(P, hl, '#fff', null);
-    const lid = new Path2D(); lid.moveTo(ex - w * 1.08, ey + w * 0.02); lid.quadraticCurveTo(ex, ey - w * 0.5, ex + w * 1.1, ey - w * 0.12); stroke(P, lid, INK, w * 0.13, null);
-    const brow = new Path2D(); brow.moveTo(ex - w * 1.1, ey - w * 0.42); brow.lineTo(ex + w * 1.05, ey - w * 0.62); stroke(P, brow, INK, w * 0.16, null);
-  };
-  const ew = s * 0.17;
-  if (dir === 0) { eye(x - s * 0.28, y - s * 0.12, ew); eye(x + s * 0.28, y - s * 0.12, ew); }
-  else eye(x + dir * s * 0.22, y - s * 0.12, ew * 1.05);
-  // Nase + Mund
-  const n = new Path2D(); n.moveTo(x + dir * s * 0.02, y + s * 0.0); n.lineTo(x + dir * s * 0.12, y + s * 0.2); n.lineTo(x, y + s * 0.22); stroke(P, n, '#2a2624', s * 0.025, null, 0.8);
-  const m = new Path2D(); m.moveTo(x - s * 0.16 + k, y + s * 0.4); m.quadraticCurveTo(x + k, y + s * 0.43, x + s * 0.14 + k, y + s * 0.39); stroke(P, m, opts.lips || '#2a2624', s * 0.035, null, 0.9);
-  // Narbe / Blut
-  if (opts.scar) { const sc = new Path2D(); sc.moveTo(x + s * 0.32, y + s * 0.05); sc.lineTo(x + s * 0.44, y + s * 0.3); stroke(P, sc, '#5a1414', s * 0.025, null); }
-  if (opts.blood) { const b = new Path2D(); b.moveTo(x + s * 0.38, y - s * 0.25); b.bezierCurveTo(x + s * 0.48, y, x + s * 0.3, y + s * 0.2, x + s * 0.4, y + s * 0.5); stroke(P, b, RED, s * 0.06, null, 0.9); }
-  // silbernes Haar: Strähnen seitlich am Gesicht und kurze Fransen über der Stirn (nie über Augen/Mund)
-  if (opts.hair !== false) {
-    for (let i = 0; i < 80; i++) {
-      const sd = r() < 0.5 ? -1 : 1, hx = x + sd * s * (0.48 + r() * 0.5), p = new Path2D(); p.moveTo(hx - sd * s * 0.1, y - s * 0.8);
-      p.bezierCurveTo(hx + sd * s * 0.05, y - s * 0.3, hx + sd * s * (0.05 + r() * 0.2), y + s * 0.3, hx + sd * s * (0.1 + r() * 0.45), y + s * (0.6 + r() * 0.9));
-      stroke(P, p, r() < 0.8 ? '#e2ddd4' : '#8d877f', 1.2 + r() * s * 0.014, null, 0.5 + r() * 0.4);
-    }
-    for (let i = 0; i < 26; i++) {
-      const hx = x + (r() - 0.5) * s * 1.1, p = new Path2D(); p.moveTo(hx, y - s * 0.8);
-      p.quadraticCurveTo(hx + (r() - 0.5) * s * 0.2, y - s * 0.55, hx + (r() - 0.3) * s * 0.35, y - s * (0.36 + r() * 0.12));
-      stroke(P, p, '#e8e3da', 1.5 + r() * s * 0.012, null, 0.75);
-    }
+// Haar als wehende Silbersträhnen
+function hairFlow(P, x, y, s, z, wind, n, r, col = '#ddd7cd', len = 1) {
+  for (let i = 0; i < n; i++) {
+    const ox = x + (r() - 0.5) * s * 0.5, oy = y + (r() - 0.3) * s * 0.3, L = s * (0.7 + r() * 0.9) * len, bend = (r() - 0.3) * s * 0.4;
+    const pts = curve(7, (t) => [ox + wind * L * t * 0.42 + Math.sin(t * 3.2 + i) * bend * t * 0.5, oy + t * L * 0.95]);
+    ribbon(P, pts, s * (0.01 + r() * 0.018), 0.4, r() < 0.8 ? col : '#8f887f', z, 0.75 + r() * 0.25);
   }
 }
-// gehörnte Maske, Büste. (x,y) = Gesichtsmitte, s = Kopfgröße
+// Ryu stehend, von hinten / Dreiviertel. (x,y) = Füße, s = Körperhöhe
+function ryuStand(P, x, y, s, z, wind = -1, seed = 11) {
+  const r = rng(seed), u = s / 100;
+  for (let i = 0; i < 8; i++) {
+    const y0 = y - u * (76 - i * 7.5), L = u * (40 + r() * 46);
+    const pts = curve(8, (t) => [x + wind * (L * t) + u * 2, y0 + t * u * (4 + i * 2.2) + Math.sin(t * 4 + i * 1.7) * u * 3 * t]);
+    ribbon(P, pts, u * (3.5 + r() * 2.5), u * 0.4, INK, z - 0.02, 0.95);
+  }
+  const p = new Path2D(); p.moveTo(x - u * 9, y - u * 80);
+  p.bezierCurveTo(x - u * 17, y - u * 76, x - u * 17, y - u * 52, x - u * 19, y - u * 18);
+  tatters(x - u * 19, x + u * 19, y - u * 18, u * 13, r, wind * -u * 3).forEach(([a, b]) => p.lineTo(a, b));
+  p.bezierCurveTo(x + u * 18, y - u * 46, x + u * 16, y - u * 74, x + u * 9, y - u * 80); p.closePath();
+  rimFill(P, p, z, RIM, u * 2.4);
+  for (const sd of [-1, 1]) { const l = new Path2D(); l.moveTo(x + sd * u * 2, y - u * 12); l.quadraticCurveTo(x + sd * u * 6, y - u * 6, x + sd * u * 6.5, y); l.lineTo(x + sd * u * 2, y); l.closePath(); fill(P, l, INK, z); }
+  // Falten
+  for (let k = 0; k < 5; k++) { const f = new Path2D(); const fx = x + (r() - 0.5) * u * 26; f.moveTo(fx, y - u * 60); f.quadraticCurveTo(fx + u * 2, y - u * 40, fx + (r() - 0.5) * u * 6, y - u * 20); stroke(P, f, '#34302d', u * 0.7, null, 0.8); }
+  // Schärpe
+  ribbon(P, curve(6, (t) => [x - u * 15 + t * u * 31, y - u * 49 + t * u * 1]), u * 2.6, u * 2.4, RED, z + 0.01);
+  ribbon(P, curve(9, (t) => [x + wind * u * (2 + t * 40), y - u * 47 + t * u * 10 + Math.sin(t * 5) * u * 3]), u * 2.2, u * 0.4, RED2, z + 0.01);
+  // Schwert auf dem Rücken
+  ribbon(P, [[x - u * 13, y - u * 32], [x + u * 11, y - u * 73]], u * 1.1, u * 1.1, '#2e2a27', z + 0.02);
+  ribbon(P, [[x + u * 10, y - u * 71], [x + u * 15, y - u * 81]], u * 1.4, u * 1.2, RED, z + 0.02);
+  const head = new Path2D(); head.ellipse(x, y - u * 83, u * 5.5, u * 6.5, 0, 0, 7); rimFill(P, head, z + 0.01, RIM, u * 0.9);
+  hairFlow(P, x, y - u * 84, u * 14, z + 0.02, wind, 16, r);
+  hat(P, x, y - u * 87, u * 26, u * 9, z + 0.03, -0.05);
+}
+// Gesicht im Hutschatten: oben schwarz, unten Streiflicht, Augen glimmen
+function face(P, x, y, s, z, dir = -1, opts = {}) {
+  const r = rng(77), lit = opts.lit;
+  // Mantelkragen in Lagen
+  for (let k = 0; k < 3; k++) {
+    const c = new Path2D(); const o = k * s * 0.18;
+    c.moveTo(x - s * (2.8 - o), H + 10); c.bezierCurveTo(x - s * (1.8 - o), y + s * (1.1 + k * 0.1), x - s * 0.6, y + s * (0.9 + k * 0.15), x - s * 0.1, y + s * (1.3 + k * 0.1));
+    c.bezierCurveTo(x + s * 0.5, y + s * (0.85 + k * 0.15), x + s * (1.7 - o), y + s * (1.0 + k * 0.1), x + s * (3 - o), H + 10); c.closePath();
+    rimFill(P, c, z + 0.02 + k * 0.005, RIM, s * 0.02, 0.7);
+  }
+  if (opts.sash) ribbon(P, curve(8, (t) => [x - s * 2.2 + t * s * 4.4, y + s * 1.9 - t * s * 0.5 + Math.sin(t * 3) * s * 0.08]), s * 0.09, s * 0.07, RED, z + 0.04);
+  const neck = poly([[x - s * 0.28, y + s * 0.5], [x + s * 0.32, y + s * 0.5], [x + s * 0.4, y + s * 1.2], [x - s * 0.36, y + s * 1.2]]);
+  fill(P, neck, lin(P, x - s * 0.3, 0, x + s * 0.4, 0, [[0, '#121110'], [0.7, '#2c2826'], [1, '#6e665e']]), z + 0.01);
+  const k = dir * s * 0.18, f = new Path2D();
+  f.moveTo(x - s * 0.62 + k, y - s * 0.55); f.quadraticCurveTo(x - s * 0.7 + k, y + s * 0.15, x - s * 0.25 + k * 2.2, y + s * 0.62);
+  f.quadraticCurveTo(x + k * 1.5, y + s * 0.84, x + s * 0.3 + k, y + s * 0.55); f.quadraticCurveTo(x + s * 0.66, y + s * 0.05, x + s * 0.6, y - s * 0.6); f.closePath();
+  const skin = lit ? lin(P, x - s * 0.7, 0, x + s * 0.7, 0, [[0, '#d9d1c6'], [0.55, '#a89f95'], [1, '#3a3532']])
+    : lin(P, x - s * 0.7, 0, x + s * 0.7, 0, [[0, '#3a3532'], [0.45, '#6a625b'], [0.8, '#a69d92'], [1, '#d8d0c4']]);
+  fill(P, f, skin, z + 0.03);
+  if (!lit) { P.c.save(); P.c.clip(f); P.c.fillStyle = lin(P, 0, y - s * 0.7, 0, y + s * 0.15, [[0, 'rgba(8,8,8,.95)'], [0.45, 'rgba(8,8,8,.55)'], [1, 'rgba(8,8,8,0)']]); P.c.fillRect(0, 0, W, H); P.c.restore(); }
+  // Wangen-/Kinnkante im Licht
+  const jaw = new Path2D(); jaw.moveTo(x + s * 0.62, y - s * 0.1); jaw.quadraticCurveTo(x + s * 0.6, y + s * 0.3, x + s * 0.3 + k, y + s * 0.56); jaw.quadraticCurveTo(x + k * 1.4, y + s * 0.82, x - s * 0.15 + k * 2, y + s * 0.68);
+  stroke(P, jaw, lit ? '#efe9df' : RIM, s * 0.022, null, 0.85);
+  const eye = (ex, ey, w) => {
+    const g = P.c.createRadialGradient(ex, ey, 1, ex, ey, w * 2.2); g.addColorStop(0, lit ? 'rgba(0,0,0,0)' : 'rgba(200,190,175,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    P.c.fillStyle = g; P.c.fillRect(ex - w * 2.2, ey - w * 2.2, w * 4.4, w * 4.4);
+    const e = new Path2D(); e.moveTo(ex - w, ey + w * 0.05); e.quadraticCurveTo(ex - w * 0.1, ey - w * 0.4, ex + w, ey - w * 0.12); e.quadraticCurveTo(ex, ey + w * 0.2, ex - w, ey + w * 0.05); e.closePath();
+    fill(P, e, '#dcd6cc', z + 0.04);
+    P.c.save(); P.c.clip(e);
+    const ir = new Path2D(); ir.arc(ex + dir * w * 0.12, ey - w * 0.06, w * 0.34, 0, 7); fill(P, ir, lin(P, 0, ey - w * 0.4, 0, ey + w * 0.3, [[0, '#1a1918'], [1, '#77706a']]), null);
+    const pu = new Path2D(); pu.arc(ex + dir * w * 0.12, ey - w * 0.06, w * 0.13, 0, 7); fill(P, pu, INK, null);
+    P.c.restore();
+    const hl = new Path2D(); hl.arc(ex + dir * w * 0.05 + w * 0.12, ey - w * 0.16, w * 0.07, 0, 7); fill(P, hl, '#fff', null);
+    const lid = new Path2D(); lid.moveTo(ex - w * 1.12, ey + w * 0.08); lid.quadraticCurveTo(ex - w * 0.1, ey - w * 0.55, ex + w * 1.15, ey - w * 0.18); stroke(P, lid, INK, w * 0.16, null);
+    const brow = new Path2D(); brow.moveTo(ex - w * 1.15, ey - w * 0.5); brow.quadraticCurveTo(ex, ey - w * 0.75, ex + w * 1.1, ey - w * 0.78); stroke(P, brow, '#0a0a0a', w * 0.2, null);
+  };
+  const ew = s * 0.16;
+  if (dir === 0) { eye(x - s * 0.28, y - s * 0.12, ew); eye(x + s * 0.28, y - s * 0.12, ew); } else eye(x + dir * s * 0.2, y - s * 0.12, ew * 1.05);
+  const n = new Path2D(); n.moveTo(x + dir * s * 0.03, y - s * 0.02); n.quadraticCurveTo(x + dir * s * 0.14, y + s * 0.16, x + s * 0.02, y + s * 0.22); stroke(P, n, lit ? '#5a524b' : '#8d857b', s * 0.022, null, 0.8);
+  const m = new Path2D(); m.moveTo(x - s * 0.16 + k, y + s * 0.4); m.quadraticCurveTo(x + k, y + s * 0.43, x + s * 0.14 + k, y + s * 0.39); stroke(P, m, opts.lips || '#141210', s * 0.035, null, 0.95);
+  const ml = new Path2D(); ml.moveTo(x - s * 0.08 + k, y + s * 0.47); ml.quadraticCurveTo(x + k, y + s * 0.49, x + s * 0.09 + k, y + s * 0.46); stroke(P, ml, lit ? '#f0eae0' : '#9a9187', s * 0.012, null, 0.6);
+  if (opts.scar) { const sc = new Path2D(); sc.moveTo(x + s * 0.34, y + s * 0.02); sc.lineTo(x + s * 0.45, y + s * 0.3); stroke(P, sc, '#3b0d0e', s * 0.028, null); }
+  if (opts.blood) { ribbon(P, curve(8, (t) => [x + s * (0.4 + Math.sin(t * 3) * 0.04), y - s * 0.3 + t * s * 0.85]), s * 0.05, s * 0.012, RED, null, 0.95); const dr = new Path2D(); dr.arc(x + s * 0.42, y + s * 0.6, s * 0.02, 0, 7); fill(P, dr, RED, null); }
+  if (opts.hair !== false) {
+    hairFlow(P, x - s * 0.55, y - s * 0.6, s * 0.9, z + 0.05, -1, 55, r, '#e2ddd4', 1.1);
+    hairFlow(P, x + s * 0.55, y - s * 0.6, s * 0.8, z + 0.05, 1, 40, r, '#e2ddd4', 0.9);
+    for (let i = 0; i < 12; i++) { const hx = x + (r() - 0.5) * s * 1.0; ribbon(P, curve(5, (t) => [hx + t * (r() - 0.4) * s * 0.3, y - s * 0.78 + t * s * (0.3 + r() * 0.12)]), s * 0.035, 0.5, '#e8e3da', z + 0.05, 0.9); }
+  }
+}
+// gehörnte Maske, Büste
 function warrior(P, x, y, s, z, seed = 21, horns = 2) {
   const r = rng(seed);
-  // Schulterpanzer
   const body = new Path2D(); body.moveTo(x - s * 3.3, H + 20);
   body.bezierCurveTo(x - s * 3.2, y + s * 2.0, x - s * 2.9, y + s * 1.05, x - s * 1.9, y + s * 1.0);
   body.quadraticCurveTo(x - s * 1.2, y + s * 0.8, x - s * 0.5, y + s * 0.95); body.lineTo(x + s * 0.5, y + s * 0.95);
   body.quadraticCurveTo(x + s * 1.2, y + s * 0.8, x + s * 1.9, y + s * 1.0); body.bezierCurveTo(x + s * 2.9, y + s * 1.05, x + s * 3.2, y + s * 2.0, x + s * 3.3, H + 20); body.closePath();
-  for (const sd of [-1, 1]) { const pa = new Path2D(); pa.ellipse(x + sd * s * 2.0, y + s * 1.35, s * 1.1, s * 0.55, sd * 0.35, 0, 7); fill(P, pa, '#2a2522', z + 0.01); for (let k = 0; k < 3; k++) { const l = new Path2D(); l.ellipse(x + sd * s * 2.0, y + s * (1.45 + k * 0.18), s * (1.0 - k * 0.1), s * 0.4, sd * 0.35, 0.2, 2.9); stroke(P, l, '#5a534c', s * 0.04, null, 0.8); } }
-  fill(P, body, INK, z);
-  for (let row = 0; row < 6; row++) for (let i = -4; i <= 4; i++) {
-    const px = x + i * s * 0.6 + (row % 2) * s * 0.3, py = y + s * (1.4 + row * 0.42);
-    const p = new Path2D(); p.moveTo(px - s * 0.28, py); p.quadraticCurveTo(px, py + s * 0.22, px + s * 0.28, py); stroke(P, p, '#4a4541', s * 0.04, null, 0.7);
+  rimFill(P, body, z, RIM, s * 0.05);
+  for (let row = 0; row < 7; row++) for (let i = -5; i <= 5; i++) {
+    const px = x + i * s * 0.55 + (row % 2) * s * 0.27, py = y + s * (1.5 + row * 0.38);
+    const p = new Path2D(); p.moveTo(px - s * 0.26, py); p.quadraticCurveTo(px, py + s * 0.2, px + s * 0.26, py); stroke(P, p, i > 0 ? '#6a625a' : '#3e3935', s * 0.035, null, 0.75);
   }
-  // rote Schnüre / Quasten
-  for (let i = 0; i < 3; i++) { const qx = x + (r() - 0.5) * s * 3, p = new Path2D(); p.moveTo(qx, y + s * 1.5); p.lineTo(qx + s * 0.05, y + s * 2.4); stroke(P, p, RED, s * 0.08, z + 0.01); }
-  // wildes Haar
-  for (let i = 0; i < 40; i++) { const p = new Path2D(); const a = -Math.PI * (0.1 + r() * 0.8); p.moveTo(x, y - s * 0.3); p.quadraticCurveTo(x + Math.cos(a) * s * 0.9, y + Math.sin(a) * s * 0.8, x + Math.cos(a) * s * (1.2 + r()) + s * 0.4, y + Math.sin(a) * s * (0.6 + r() * 0.6) + s * 0.6); stroke(P, p, INK, s * (0.03 + r() * 0.05), z - 0.01, 0.9); }
-  // Maske
-  const m = new Path2D(); m.moveTo(x - s * 0.55, y - s * 0.55); m.quadraticCurveTo(x, y - s * 0.85, x + s * 0.55, y - s * 0.55);
-  m.quadraticCurveTo(x + s * 0.62, y + s * 0.2, x + s * 0.2, y + s * 0.78); m.lineTo(x - s * 0.2, y + s * 0.78); m.quadraticCurveTo(x - s * 0.62, y + s * 0.2, x - s * 0.55, y - s * 0.55); m.closePath();
-  fill(P, m, lin(P, x - s, y - s, x + s, y + s, [[0, '#6a5e52'], [0.5, '#3a322c'], [1, '#191514']]), z + 0.02);
-  // Hörner
-  for (let hI = 0; hI < horns; hI++) {
-    const sd = hI ? 1 : -1, p = new Path2D(); p.moveTo(x + sd * s * 0.3, y - s * 0.6); p.quadraticCurveTo(x + sd * s * 0.9, y - s * 1.1, x + sd * s * 0.75, y - s * 1.75);
-    p.quadraticCurveTo(x + sd * s * 0.65, y - s * 1.15, x + sd * s * 0.15, y - s * 0.72); p.closePath(); fill(P, p, '#2b2522', z + 0.02);
-  }
-  // Augenschlitze mit rotem Glimmen
   for (const sd of [-1, 1]) {
-    const e = poly([[x + sd * s * 0.12, y - s * 0.12], [x + sd * s * 0.42, y - s * 0.24], [x + sd * s * 0.38, y - s * 0.1]]); fill(P, e, INK, z + 0.03);
-    const g = P.c.createRadialGradient(x + sd * s * 0.3, y - s * 0.15, 1, x + sd * s * 0.3, y - s * 0.15, s * 0.2); g.addColorStop(0, 'rgba(230,40,30,.95)'); g.addColorStop(1, 'rgba(120,0,0,0)');
-    P.c.fillStyle = g; P.c.fillRect(x + sd * s * 0.3 - s * 0.2, y - s * 0.35, s * 0.4, s * 0.4);
+    for (let k = 2; k >= 0; k--) { const pa = new Path2D(); pa.ellipse(x + sd * s * 2.05, y + s * (1.3 + k * 0.2), s * (1.15 - k * 0.08), s * 0.48, sd * 0.38, 0, 7); rimFill(P, pa, z + 0.01, RIM, s * 0.04, 0.8, LIGHT, k ? '#171514' : '#221e1c'); }
   }
-  // Mund mit Zähnen
-  const mo = new Path2D(); mo.moveTo(x - s * 0.25, y + s * 0.38); mo.quadraticCurveTo(x, y + s * 0.5, x + s * 0.25, y + s * 0.38); stroke(P, mo, INK, s * 0.06, null);
-  for (let i = -3; i <= 3; i++) { const t = new Path2D(); t.moveTo(x + i * s * 0.07, y + s * 0.4); t.lineTo(x + i * s * 0.07, y + s * 0.48); stroke(P, t, '#b9b1a5', s * 0.025, null, 0.8); }
-  const crack = new Path2D(); crack.moveTo(x + s * 0.1, y - s * 0.7); crack.lineTo(x + s * 0.2, y - s * 0.35); crack.lineTo(x + s * 0.12, y - s * 0.2); stroke(P, crack, INK, s * 0.02, null, 0.8);
+  for (let i = 0; i < 3; i++) { const qx = x + (r() - 0.5) * s * 2.6; ribbon(P, curve(5, (t) => [qx + Math.sin(t * 3) * s * 0.05, y + s * 1.4 + t * s * 1.1]), s * 0.05, s * 0.09, RED, z + 0.02); }
+  hairFlow(P, x, y - s * 0.4, s * 1.2, z - 0.01, -1, 14, r, '#141212', 1.2); hairFlow(P, x, y - s * 0.4, s * 1.2, z - 0.01, 1, 10, r, '#141212', 1.0);
+  const m = new Path2D(); m.moveTo(x - s * 0.55, y - s * 0.55); m.quadraticCurveTo(x, y - s * 0.88, x + s * 0.55, y - s * 0.55);
+  m.quadraticCurveTo(x + s * 0.64, y + s * 0.2, x + s * 0.2, y + s * 0.8); m.lineTo(x - s * 0.2, y + s * 0.8); m.quadraticCurveTo(x - s * 0.64, y + s * 0.2, x - s * 0.55, y - s * 0.55); m.closePath();
+  fill(P, m, lin(P, x - s * 0.6, y - s, x + s * 0.7, y + s * 0.6, [[0, '#1a1614'], [0.55, '#3d342d'], [0.85, '#7a6c5e'], [1, '#2a2420']]), z + 0.02);
+  const brow = new Path2D(); brow.moveTo(x - s * 0.55, y - s * 0.3); brow.quadraticCurveTo(x, y - s * 0.05, x + s * 0.55, y - s * 0.3); stroke(P, brow, '#100e0d', s * 0.1, null);
+  for (let hI = 0; hI < horns; hI++) {
+    const sd = hI ? 1 : -1, p = new Path2D(); p.moveTo(x + sd * s * 0.32, y - s * 0.6); p.bezierCurveTo(x + sd * s * 1.0, y - s * 0.9, x + sd * s * 1.0, y - s * 1.5, x + sd * s * 0.7, y - s * 1.9);
+    p.quadraticCurveTo(x + sd * s * 0.72, y - s * 1.2, x + sd * s * 0.14, y - s * 0.74); p.closePath(); rimFill(P, p, z + 0.02, '#9d9184', s * 0.03, 0.8, LIGHT, '#211c19');
+  }
+  for (const sd of [-1, 1]) {
+    const e = poly([[x + sd * s * 0.1, y - s * 0.14], [x + sd * s * 0.44, y - s * 0.26], [x + sd * s * 0.4, y - s * 0.1]]); fill(P, e, '#050505', z + 0.03);
+    const g = P.c.createRadialGradient(x + sd * s * 0.3, y - s * 0.17, 1, x + sd * s * 0.3, y - s * 0.17, s * 0.26); g.addColorStop(0, 'rgba(255,60,40,1)'); g.addColorStop(0.3, 'rgba(200,20,20,.6)'); g.addColorStop(1, 'rgba(120,0,0,0)');
+    P.c.fillStyle = g; P.c.fillRect(x + sd * s * 0.3 - s * 0.26, y - s * 0.43, s * 0.52, s * 0.52);
+  }
+  const mo = new Path2D(); mo.moveTo(x - s * 0.26, y + s * 0.38); mo.quadraticCurveTo(x, y + s * 0.52, x + s * 0.26, y + s * 0.38); stroke(P, mo, '#050505', s * 0.07, null);
+  for (let i = -3; i <= 3; i++) { const t = new Path2D(); t.moveTo(x + i * s * 0.07, y + s * 0.4); t.lineTo(x + i * s * 0.07, y + s * 0.49); stroke(P, t, '#b9b1a5', s * 0.022, null, 0.75); }
+  const crack = new Path2D(); crack.moveTo(x + s * 0.1, y - s * 0.72); crack.lineTo(x + s * 0.2, y - s * 0.36); crack.lineTo(x + s * 0.12, y - s * 0.22); stroke(P, crack, '#050505', s * 0.02, null, 0.8);
 }
 function mei(P, x, y, s, z) {
   const r = rng(31);
-  // langes schwarzes Haar hinten
-  fill(P, poly([[x - s * 0.9, y - s * 0.5], [x + s * 0.9, y - s * 0.5], [x + s * 1.2, y + s * 2.2], [x - s * 1.3, y + s * 2.2]]), INK, z);
-  face(P, x, y, s, z + 0.01, -1, { hair: false, lips: RED });
-  // Pony + Haarknoten + Nadel
-  for (let i = 0; i < 40; i++) { const p = new Path2D(); const hx = x + (r() - 0.6) * s * 1.4; p.moveTo(x + (r() - 0.5) * s * 0.5, y - s * 0.95); p.quadraticCurveTo(hx, y - s * 0.6, hx + (r() - 0.5) * s * 0.4, y - s * (0.2 - r() * 0.5)); stroke(P, p, INK, s * (0.02 + r() * 0.04), z + 0.05, 0.9); }
-  const bun = new Path2D(); bun.ellipse(x + s * 0.45, y - s * 1.0, s * 0.42, s * 0.32, -0.4, 0, 7); fill(P, bun, INK, z + 0.04);
-  const pin = new Path2D(); pin.moveTo(x - s * 0.1, y - s * 1.25); pin.lineTo(x + s * 1.0, y - s * 0.78); stroke(P, pin, '#b8a27a', s * 0.03, z + 0.05);
-  for (let i = 0; i < 4; i++) { const b = new Path2D(); b.arc(x - s * 0.05 + i * s * 0.05, y - s * 1.2 + i * s * 0.07, s * 0.05, 0, 7); fill(P, b, RED2, z + 0.05); }
-  // Ohrring
-  const ear = new Path2D(); ear.moveTo(x + s * 0.5, y + s * 0.15); ear.lineTo(x + s * 0.5, y + s * 0.45); stroke(P, ear, '#b8a27a', s * 0.02, null);
+  hairFlow(P, x, y - s * 0.6, s * 1.6, z, -1, 20, r, '#0f0e0e', 1.4);
+  const back = new Path2D(); back.moveTo(x - s * 0.8, y - s * 0.6); back.bezierCurveTo(x - s * 1.3, y + s * 0.8, x - s * 1.2, y + s * 1.8, x - s * 1.5, y + s * 2.4); back.lineTo(x + s * 1.2, y + s * 2.4); back.bezierCurveTo(x + s * 1.0, y + s * 1.4, x + s * 1.0, y + s * 0.4, x + s * 0.8, y - s * 0.6); back.closePath();
+  rimFill(P, back, z, '#8f877d', s * 0.03);
+  face(P, x, y, s, z + 0.01, -1, { hair: false, lips: RED, lit: true });
+  for (let i = 0; i < 18; i++) { const hx = x + (r() - 0.65) * s * 1.3; ribbon(P, curve(6, (t) => [x + (r() - 0.5) * s * 0.4 + (hx - x) * t, y - s * 0.95 + t * s * (0.5 + r() * 0.4)]), s * 0.05, 0.6, '#0d0c0c', z + 0.05); }
+  const bun = new Path2D(); bun.ellipse(x + s * 0.45, y - s * 1.0, s * 0.42, s * 0.32, -0.4, 0, 7); rimFill(P, bun, z + 0.04, '#8f877d', s * 0.03);
+  ribbon(P, [[x - s * 0.15, y - s * 1.28], [x + s * 1.05, y - s * 0.76]], s * 0.018, s * 0.012, '#c9b07f', z + 0.05);
+  for (let i = 0; i < 5; i++) { const b = new Path2D(); b.arc(x - s * 0.1 + i * s * 0.05, y - s * 1.22 + i * s * 0.06, s * 0.045, 0, 7); fill(P, b, RED2, z + 0.05); }
+  const ear = new Path2D(); ear.moveTo(x + s * 0.5, y + s * 0.15); ear.lineTo(x + s * 0.5, y + s * 0.42); stroke(P, ear, '#c9b07f', s * 0.02, null); const jw = new Path2D(); jw.arc(x + s * 0.5, y + s * 0.45, s * 0.03, 0, 7); fill(P, jw, RED2, null);
 }
+
 function buddha(P, x, y, s, z) {
   const g = P.c.createRadialGradient(x, y - s * 1.4, s * 0.2, x, y - s * 1.4, s * 1.6); g.addColorStop(0, 'rgba(255,170,110,.35)'); g.addColorStop(1, 'rgba(60,10,10,0)');
   P.c.fillStyle = g; P.c.fillRect(x - s * 2, y - s * 3.2, s * 4, s * 3.6);
@@ -323,39 +359,57 @@ function blade(P, x1, y1, x2, y2, w, z, blood = 0) {
   const hilt = new Path2D(); hilt.moveTo(x1, y1); hilt.lineTo(x1 - Math.cos(a) * w * 9, y1 - Math.sin(a) * w * 9); stroke(P, hilt, RED, w * 1.3, z);
   if (blood) { const r = rng(x1 | 0); for (let i = 0; i < 40 * blood; i++) { const t = 0.2 + r() * 0.8, bx = x1 + (x2 - x1) * t, by = y1 + (y2 - y1) * t, p = new Path2D(); p.ellipse(bx + (r() - 0.5) * w, by + (r() - 0.5) * w, w * (0.3 + r() * 0.9), w * (0.15 + r() * 0.3), a, 0, 7); fill(P, p, r() < 0.7 ? RED : '#5a0c0e', null, 0.85); } }
 }
-// Kämpfer im Halbprofil mit vorgestrecktem Schwertarm (Ryu)
+// Ryu im Kampf, Halbprofil, Schwertarm zum Punkt armTo
 function ryuFight(P, x, y, s, z, armTo, seed = 41) {
   const r = rng(seed), u = s / 100;
-  for (let i = 0; i < 7; i++) { const sy = y - u * (75 - i * 9); fill(P, poly([[x, sy], [x - u * (40 + r() * 40), sy + u * (4 + r() * 12)], [x - u * (30 + r() * 30), sy + u * (14 + r() * 10)], [x + u * 2, sy + u * 12]]), INK, z - 0.02, 0.9); }
-  fill(P, poly([[x - u * 12, y - u * 80], [x + u * 10, y - u * 80], [x + u * 22, y - u * 40], [x + u * 26, y - u * 10], ...tatters(x + u * 26, x - u * 30, y - u * 10, u * 14, r, -u * 6).slice(1), [x - u * 20, y - u * 48]]), INK, z);
-  fill(P, poly([[x - u * 16, y - u * 52], [x + u * 18, y - u * 50], [x + u * 18, y - u * 45], [x - u * 16, y - u * 46]]), RED, z + 0.01);
-  const sash = new Path2D(); sash.moveTo(x - u * 14, y - u * 47); sash.bezierCurveTo(x - u * 30, y - u * 40, x - u * 40, y - u * 26, x - u * 56, y - u * 30); stroke(P, sash, RED2, u * 3.5, z + 0.01);
-  // Arm zum Schwert
-  const sh = [x + u * 6, y - u * 72], hand = armTo;
-  const arm = new Path2D(); arm.moveTo(...sh); arm.quadraticCurveTo((sh[0] + hand[0]) / 2, (sh[1] + hand[1]) / 2 + u * 6, ...hand); stroke(P, arm, INK, u * 9, z + 0.03);
-  const head = new Path2D(); head.ellipse(x + u * 2, y - u * 86, u * 6, u * 7, 0, 0, 7); fill(P, head, INK2, z + 0.02);
-  for (let i = 0; i < 20; i++) { const p = new Path2D(); const hx = x + (r() - 0.6) * u * 10; p.moveTo(hx, y - u * 88); p.quadraticCurveTo(hx - u * 8, y - u * 82, hx - u * (14 + r() * 12), y - u * (74 + r() * 8)); stroke(P, p, '#d6d1c8', u * 0.6, null, 0.55); }
+  for (let i = 0; i < 9; i++) {
+    const y0 = y - u * (76 - i * 7.5), L = u * (40 + r() * 50);
+    ribbon(P, curve(8, (t) => [x - L * t, y0 + t * u * (3 + i * 2) + Math.sin(t * 4 + i) * u * 3 * t]), u * (3.5 + r() * 3), u * 0.4, INK, z - 0.02, 0.95);
+  }
+  const p = new Path2D(); p.moveTo(x - u * 10, y - u * 80);
+  p.bezierCurveTo(x - u * 20, y - u * 74, x - u * 22, y - u * 48, x - u * 30, y - u * 12);
+  tatters(x - u * 30, x + u * 26, y - u * 12, u * 13, r, u * 2).forEach(([a, b]) => p.lineTo(a, b));
+  p.bezierCurveTo(x + u * 24, y - u * 40, x + u * 16, y - u * 70, x + u * 10, y - u * 80); p.closePath();
+  rimFill(P, p, z, RIM, u * 2.4);
+  for (let k = 0; k < 5; k++) { const f = new Path2D(); const fx = x + (r() - 0.5) * u * 30; f.moveTo(fx, y - u * 58); f.quadraticCurveTo(fx + u * 3, y - u * 38, fx + (r() - 0.5) * u * 8, y - u * 16); stroke(P, f, '#34302d', u * 0.7, null, 0.8); }
+  ribbon(P, curve(6, (t) => [x - u * 18 + t * u * 38, y - u * 50 + t * u * 3]), u * 2.6, u * 2.4, RED, z + 0.01);
+  ribbon(P, curve(9, (t) => [x - u * 14 - t * u * 48, y - u * 47 + t * u * 14 + Math.sin(t * 5) * u * 3]), u * 2.4, u * 0.4, RED2, z + 0.01);
+  const sh = [x + u * 6, y - u * 72], hand = armTo, mid = [(sh[0] + hand[0]) / 2, (sh[1] + hand[1]) / 2 + u * 5];
+  const arm = ribbon(P, curve(6, (t) => { const a = 1 - t; return [a * a * sh[0] + 2 * a * t * mid[0] + t * t * hand[0], a * a * sh[1] + 2 * a * t * mid[1] + t * t * hand[1]]; }), u * 5.5, u * 3.2, INK, z + 0.03);
+  P.c.save(); P.c.clip(arm); P.c.translate(-LIGHT[0] * u, -LIGHT[1] * u); P.c.strokeStyle = RIM; P.c.globalAlpha = 0.6; P.c.lineWidth = u; P.c.stroke(arm); P.c.restore();
+  const fist = new Path2D(); fist.ellipse(hand[0], hand[1], u * 3.6, u * 3, 0, 0, 7); rimFill(P, fist, z + 0.04, RIM, u * 0.7);
+  const head = new Path2D(); head.ellipse(x + u * 2, y - u * 86, u * 6, u * 7, 0, 0, 7); rimFill(P, head, z + 0.02, RIM, u * 0.9);
+  hairFlow(P, x + u * 2, y - u * 88, u * 15, z + 0.03, -1, 18, r);
   hat(P, x + u * 3, y - u * 90, u * 28, u * 9, z + 0.04, 0.12);
 }
 // Maskenkrieger als ganze Figur (Gegner), Blick nach links
 function warriorFig(P, x, y, s, z, fall = 0, seed = 51) {
   const r = rng(seed), u = s / 100;
   P.c.save(); P.d.save(); for (const k of [P.c, P.d]) { k.translate(x, y); k.rotate(fall * 0.5); k.translate(-x, -y); }
-  fill(P, poly([[x - u * 22, y - u * 82], [x + u * 22, y - u * 84], [x + u * 26, y - u * 50], [x + u * 30, y - u * 14], ...tatters(x + u * 30, x - u * 30, y - u * 14, u * 14, r, u * 4).slice(1), [x - u * 26, y - u * 50]]), INK, z);
-  for (let row = 0; row < 6; row++) { const p = new Path2D(); p.moveTo(x - u * 22, y - u * (74 - row * 9)); p.quadraticCurveTo(x, y - u * (70 - row * 9), x + u * 24, y - u * (74 - row * 9)); stroke(P, p, '#4a4541', u * 0.8, null, 0.7); }
-  const arm = new Path2D(); arm.moveTo(x - u * 14, y - u * 74); arm.quadraticCurveTo(x - u * 30, y - u * 56, x - u * 26, y - u * 44); stroke(P, arm, INK, u * 9, z + 0.01);
-  fill(P, poly([[x - u * 14, y - u * 40], [x + u * 14, y - u * 40], [x + u * 16, y - u * 34], [x - u * 16, y - u * 34]]), RED, z + 0.01);
-  const shp2 = new Path2D(); shp2.ellipse(x + u * 18, y - u * 78, u * 14, u * 8, 0.3, 0, 7); fill(P, shp2, '#2b2522', z + 0.01);
-  const shp = new Path2D(); shp.ellipse(x - u * 16, y - u * 76, u * 14, u * 8, -0.3, 0, 7); fill(P, shp, '#2b2522', z + 0.01);
-  warriorHead(P, x - u * 2, y - u * 92, u * 11, z + 0.02, r);
+  for (let i = 0; i < 6; i++) { const y0 = y - u * (70 - i * 9); ribbon(P, curve(7, (t) => [x + u * 20 + t * u * (30 + r() * 30), y0 + t * u * 8 + Math.sin(t * 4 + i) * u * 3]), u * 4, u * 0.4, INK, z - 0.02); }
+  const p = new Path2D(); p.moveTo(x - u * 10, y - u * 86);
+  p.bezierCurveTo(x - u * 26, y - u * 86, x - u * 32, y - u * 80, x - u * 30, y - u * 70);
+  p.bezierCurveTo(x - u * 22, y - u * 58, x - u * 18, y - u * 46, x - u * 20, y - u * 40);
+  p.bezierCurveTo(x - u * 26, y - u * 30, x - u * 32, y - u * 20, x - u * 34, y - u * 12);
+  tatters(x - u * 34, x + u * 34, y - u * 12, u * 13, r, u * 4).forEach(([a, b]) => p.lineTo(a, b));
+  p.bezierCurveTo(x + u * 30, y - u * 22, x + u * 24, y - u * 32, x + u * 20, y - u * 40);
+  p.bezierCurveTo(x + u * 18, y - u * 50, x + u * 24, y - u * 60, x + u * 30, y - u * 70);
+  p.bezierCurveTo(x + u * 32, y - u * 80, x + u * 26, y - u * 86, x + u * 10, y - u * 86); p.closePath();
+  rimFill(P, p, z, RIM, u * 2.4);
+  for (let row = 0; row < 7; row++) for (let i = -3; i <= 3; i++) { const px = x + i * u * 7 + (row % 2) * u * 3.5, py = y - u * (76 - row * 8); const q = new Path2D(); q.moveTo(px - u * 3.4, py); q.quadraticCurveTo(px, py + u * 2.6, px + u * 3.4, py); stroke(P, q, i > 0 ? '#5f5850' : '#3a3532', u * 0.5, null, 0.8); }
+  ribbon(P, curve(6, (t) => [x - u * 20 + t * u * 40, y - u * 41]), u * 2.2, u * 2.2, RED, z + 0.01);
+  const arm = ribbon(P, curve(5, (t) => [x - u * 20 - Math.sin(t * 1.6) * u * 12, y - u * 76 + t * u * 30]), u * 5, u * 3.5, INK, z + 0.015);
+  warriorHead(P, x - u * 2, y - u * 93, u * 11, z + 0.02, r);
   P.c.restore(); P.d.restore();
 }
 function warriorHead(P, x, y, s, z, r) {
-  for (let i = 0; i < 24; i++) { const p = new Path2D(); const a = -Math.PI * (0.1 + r() * 0.8); p.moveTo(x, y); p.quadraticCurveTo(x + Math.cos(a) * s, y + Math.sin(a) * s, x + Math.cos(a) * s * 1.8 + s * 0.8, y + Math.sin(a) * s + s); stroke(P, p, INK, s * 0.07, z - 0.01); }
-  const m = new Path2D(); m.ellipse(x, y, s * 0.6, s * 0.78, 0, 0, 7); fill(P, m, '#4a4038', z);
-  for (const sd of [-1, 1]) { const h = new Path2D(); h.moveTo(x + sd * s * 0.3, y - s * 0.6); h.quadraticCurveTo(x + sd * s * 0.9, y - s * 1.2, x + sd * s * 0.7, y - s * 1.7); h.lineTo(x + sd * s * 0.15, y - s * 0.7); h.closePath(); fill(P, h, '#2b2522', z); }
-  const g = P.c.createRadialGradient(x - s * 0.25, y - s * 0.1, 1, x - s * 0.25, y - s * 0.1, s * 0.3); g.addColorStop(0, 'rgba(230,40,30,.95)'); g.addColorStop(1, 'rgba(120,0,0,0)'); P.c.fillStyle = g; P.c.fillRect(x - s * 0.6, y - s * 0.45, s * 0.7, s * 0.7);
+  hairFlow(P, x, y - s * 0.3, s * 1.1, z - 0.01, 1, 14, r, '#111010', 1.4);
+  const m = new Path2D(); m.ellipse(x, y, s * 0.62, s * 0.8, 0, 0, 7);
+  fill(P, m, lin(P, x - s * 0.6, y - s, x + s * 0.6, y + s, [[0, '#1c1816'], [0.6, '#4a4038'], [0.85, '#8a7b6c'], [1, '#2a2420']]), z);
+  for (const sd of [-1, 1]) { const h = new Path2D(); h.moveTo(x + sd * s * 0.3, y - s * 0.6); h.bezierCurveTo(x + sd * s * 1.0, y - s * 0.9, x + sd * s * 1.0, y - s * 1.5, x + sd * s * 0.7, y - s * 1.9); h.lineTo(x + sd * s * 0.12, y - s * 0.72); h.closePath(); rimFill(P, h, z, '#9d9184', s * 0.05, 0.8, LIGHT, '#211c19'); }
+  const g = P.c.createRadialGradient(x - s * 0.25, y - s * 0.1, 1, x - s * 0.25, y - s * 0.1, s * 0.34); g.addColorStop(0, 'rgba(255,60,40,1)'); g.addColorStop(0.35, 'rgba(200,20,20,.55)'); g.addColorStop(1, 'rgba(120,0,0,0)'); P.c.fillStyle = g; P.c.fillRect(x - s * 0.6, y - s * 0.45, s * 0.7, s * 0.7);
 }
+
 function hall(P, seed = 61) {
   P.c.fillStyle = lin(P, 0, 0, 0, H, [[0, '#262321'], [0.55, '#3b3633'], [0.62, '#171514'], [1, '#0d0c0c']]); P.c.fillRect(0, 0, W, H);
   P.d.fillStyle = '#101010'; P.d.fillRect(0, 0, W, H);
@@ -400,9 +454,8 @@ const PAINT = {
     city(P, W * 0.78, H * 0.38, 90, 0.25, 3); waterfall(P, W * 0.72, H * 0.4, 70, 200, 0.28, 8); waterfall(P, W * 0.84, H * 0.4, 50, 180, 0.28, 9);
     ridge(P, H * 0.62, 90, 0.006, 0.35, '#2c2a28', 14); mist(P, H * 0.62, 100, 0.5, 7);
     branch(P, W * 1.02, H * 0.72, -2.6, 200, 18, 0.5, rng(12));
-    face(P, W * 0.47, H * 0.42, 260, 0.82, -1, { scar: true });
-    hat(P, W * 0.42, H * 0.17, 470, 120, 0.95, 0.18);
-    fill(P, poly([[W * 0.08, H * 0.55], [W * 0.62, H * 0.47], [W * 0.66, H * 0.52], [W * 0.1, H * 0.62]]), RED, 0.9, 0.95);
+    face(P, W * 0.47, H * 0.44, 250, 0.82, -1, { scar: true, sash: true });
+    hat(P, W * 0.43, H * 0.2, 480, 125, 0.95, 0.18);
   },
   P03(P) { // Halle: Ryu geht auf den Buddha zu
     hall(P, 61); buddha(P, W * 0.75, H * 0.48, 210, 0.35);
@@ -427,8 +480,8 @@ const PAINT = {
   P06(P) { // Auge + Klinge
     sky(P, '#2e2c2a', '#5a5651', '#1c1a19', 6);
     city(P, W * 0.82, H * 0.3, 60, 0.2, 17); moon(P, W * 0.9, H * 0.1, 34);
-    face(P, W * 0.42, H * 0.55, 560, 0.8, -1, { scar: true });
-    hat(P, W * 0.36, H * 0.02, 900, 200, 0.95, 0.22);
+    face(P, W * 0.42, H * 0.6, 520, 0.8, -1, { scar: true });
+    hat(P, W * 0.38, H * 0.12, 900, 210, 0.95, 0.22);
     blade(P, -40, H * 0.86, W * 1.05, H * 0.48, 34, 1.0, 1);
   },
   P07(P) { // Ryu kontert in der Halle
@@ -460,8 +513,8 @@ const PAINT = {
     sky(P, '#3d3a38', '#9a948a', '#22201f', 10);
     city(P, W * 0.82, H * 0.32, 70, 0.22, 21); moon(P, W * 0.88, H * 0.1, 36);
     branch(P, -10, H * 0.15, 0.3, 160, 14, 0.5, rng(21));
-    face(P, W * 0.42, H * 0.5, 340, 0.82, 0, { scar: true, blood: true });
-    hat(P, W * 0.44, H * 0.13, 640, 170, 0.95, 0.08);
+    face(P, W * 0.45, H * 0.56, 320, 0.82, 0, { scar: true, blood: true, sash: true });
+    hat(P, W * 0.46, H * 0.24, 640, 170, 0.95, 0.06);
   },
   P11(P) { // Teaser: Ryu vor der Tempelstadt, Heer auf der Brücke
     sky(P, '#2f2d2b', '#8c877e', '#1c1a19', 11); moon(P, W * 0.8, H * 0.12, 56);
