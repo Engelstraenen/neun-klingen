@@ -44,7 +44,7 @@ const texReady = window.NK_PAINT ? Promise.resolve().then(() => window.NK_PAINT(
 
 const panelVS = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 const panelFS = `
-uniform sampler2D tImg, tDep; uniform float uImgA, uBoxA, uZoom, uT, uWind, uMist, uBright, uAlpha, uFlow, uFlicker, uBorder, uDesat;
+uniform sampler2D tImg, tDep, tPart; uniform float uHasPart, uImgA, uBoxA, uZoom, uT, uWind, uMist, uBright, uAlpha, uFlow, uFlicker, uBorder, uDesat;
 uniform vec2 uC, uPar, uBoxPx; varying vec2 vUv;
 ${GLSL_NOISE}
 void main(){
@@ -56,6 +56,15 @@ void main(){
   float d = texture2D(tDep, uv).r;
   uv += uPar*(d-.42)*.03; d = texture2D(tDep, uv).r; uv += uPar*(d-.42)*.008;  // Parallaxe aus der Tiefenkarte
   float near = smoothstep(.5, .92, d);
+  // Einzelteile: G = Figur (atmet, wiegt), B = Silhouettenrand (Mantelsaum, Haar, Schärpe), R = Stoff/Banner/Blüten
+  vec3 pt = uHasPart > 0. ? texture2D(tPart, uv).rgb : vec3(0.);
+  float br = sin(uT*1.75), sw = sin(uT*.83 + 1.3);
+  uv.y -= pt.g*(uv.y - .08)*.007*br;                                         // Atmen: Brustkorb hebt und senkt sich
+  uv.x -= pt.g*(uv.y - .08)*.0045*sw;                                        // Gewicht verlagert sich
+  vec2 fl = vec2(noise(uv*vec2(14.,9.) + vec2(uT*2.6, uT*1.1)), noise(uv*vec2(9.,16.) - vec2(uT*1.9, uT*2.3))) - .5;
+  uv += fl*.022*pt.b*uWind;                                                  // Saum und Haar wehen
+  uv.y += sin(uv.x*48. - uT*7.5 + uv.y*12.)*.0042*pt.r*uWind;               // Banner und Schärpen schlagen Wellen
+  uv.x += sin(uv.y*36. - uT*5.2)*.0024*pt.r*uWind;
   vec2 w = vec2(noise(uv*vec2(5.,8.)+vec2(uT*.9,uT*1.7)), noise(uv*vec2(7.,5.)-vec2(uT*1.3,uT*.6))) - .5;
   uv += w*.006*uWind*near;                                                     // Wind in Haar, Stoff, Blüten
   uv = clamp(uv, .001, .999);
@@ -70,7 +79,7 @@ void main(){
   // Nebel zieht durch die Ferne
   float m = fbm(uv*vec2(2.2,3.6)+vec2(uT*.045, -uT*.012));
   float m2 = fbm(uv*vec2(4.5,7.)-vec2(uT*.08, 0.));
-  c = mix(c, vec3(.84,.83,.81), clamp((m*.55+m2*.35-.25)*uMist*(1.-d)*1.4, 0., .6));
+  c = mix(c, vec3(.859,.824,.784), clamp((m*.55+m2*.35-.25)*uMist*(1.-d)*1.4, 0., .6));
   c = mix(c, vec3(dot(c, vec3(.33))), uDesat);
   c *= uBright;
   // Comic-Rahmen
@@ -86,7 +95,7 @@ function makePanel() {
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
   g.setIndex([0, 1, 2, 0, 2, 3]);
   const m = new THREE.ShaderMaterial({ vertexShader: panelVS, fragmentShader: panelFS, transparent: true, depthTest: false, depthWrite: false,
-    uniforms: { tImg: { value: null }, tDep: { value: null }, uImgA: { value: 16 / 9 }, uBoxA: { value: 16 / 9 }, uZoom: { value: 1 }, uT: { value: 0 }, uWind: { value: 1 }, uMist: { value: 1 }, uBright: { value: 1 }, uAlpha: { value: 1 }, uFlow: { value: 0 }, uFlicker: { value: 1 }, uBorder: { value: 0 }, uDesat: { value: 0 }, uC: { value: new THREE.Vector2(0.5, 0.5) }, uPar: { value: new THREE.Vector2() }, uBoxPx: { value: new THREE.Vector2(1920, 1080) } } });
+    uniforms: { tImg: { value: null }, tDep: { value: null }, tPart: { value: null }, uHasPart: { value: 0 }, uImgA: { value: 16 / 9 }, uBoxA: { value: 16 / 9 }, uZoom: { value: 1 }, uT: { value: 0 }, uWind: { value: 1 }, uMist: { value: 1 }, uBright: { value: 1 }, uAlpha: { value: 1 }, uFlow: { value: 0 }, uFlicker: { value: 1 }, uBorder: { value: 0 }, uDesat: { value: 0 }, uC: { value: new THREE.Vector2(0.5, 0.5) }, uPar: { value: new THREE.Vector2() }, uBoxPx: { value: new THREE.Vector2(1920, 1080) } } });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
   return mesh;
 }
@@ -106,7 +115,7 @@ function drawPanel(slot, o) {
   p.needsUpdate = true;
   const W = renderer.domElement.width, H = renderer.domElement.height;
   const bw = (Math.max(q[1][0], q[2][0]) - Math.min(q[0][0], q[3][0])) * W, bh = (Math.max(q[2][1], q[3][1]) - Math.min(q[0][1], q[1][1])) * H;
-  m.tImg.value = T.img; m.tDep.value = T.dep || T.img; m.uImgA.value = T.img.image.width / T.img.image.height;
+  m.tImg.value = T.img; m.tDep.value = T.dep || T.img; m.tPart.value = T.part || T.img; m.uHasPart.value = T.part ? 1 : 0; m.uImgA.value = T.img.image.width / T.img.image.height;
   m.uBoxA.value = bw / bh; m.uBoxPx.value.set(bw, bh);
   m.uZoom.value = o.zoom ?? 1; m.uC.value.set(o.cx ?? 0.5, o.cy ?? 0.5); m.uPar.value.set(o.px ?? 0, o.py ?? 0);
   m.uWind.value = o.wind ?? 1; m.uMist.value = o.mist ?? 1; m.uBright.value = o.bright ?? 1; m.uAlpha.value = o.alpha ?? 1;
@@ -149,7 +158,7 @@ const petals = (() => {
         x += .02*sin(uT*2.+seed.z*20.); vR = uT*(1.+seed.z*3.)+seed.x*6.; vA = uOn*(.55+.45*seed.z);
         gl_Position = projectionMatrix*modelViewMatrix*vec4(x, y, .6, 1.); gl_PointSize = (9.+14.*seed.z)*uPR; }`,
     fragmentShader: `varying float vA, vR; void main(){ vec2 c = gl_PointCoord-.5; float s=sin(vR), co=cos(vR); c = mat2(co,-s,s,co)*c; c.y *= 2.2+1.2*sin(vR*1.7);
-      float d = length(c); float a = smoothstep(.5,.3,d)*vA; gl_FragColor = vec4(vec3(.62,.07,.09)*(.8+.3*c.x), a); }` });
+      float d = length(c); float a = smoothstep(.5,.3,d)*vA; gl_FragColor = vec4(vec3(.478,.122,.141)*(.8+.3*c.x), a); }` });
   const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 21; scene.add(p); return m;
 })();
 
@@ -265,10 +274,18 @@ const shards = (() => {
 })();
 
 /* ---------- Post: Regen, Speed-Lines, Tusche-Modus, Korn, Blitz ---------- */
+// Farbwelten (Gradient-Map auf Helligkeit, Rot wird Akzent). ?farbe=1..3 oder window.NK_GRADE
+const GRADES = {
+  1: { sh: [0.035, 0.05, 0.10], mid: [0.25, 0.32, 0.42], hi: [0.93, 0.88, 0.78], ac: [0.86, 0.20, 0.10], amt: 0.85 },   // Mondtusche: Indigo, Schiefer, Knochenpapier, Zinnober
+  2: { sh: [0.02, 0.06, 0.05], mid: [0.17, 0.34, 0.31], hi: [0.92, 0.85, 0.66], ac: [0.72, 0.06, 0.10], amt: 0.85 },   // Jade-Nacht: Jade, Pergament, Lackrot
+  3: { sh: [0.07, 0.035, 0.03], mid: [0.40, 0.27, 0.21], hi: [0.97, 0.80, 0.55], ac: [0.90, 0.27, 0.08], amt: 0.8 },   // Laternenglut: Umbra, Bernstein, Glutorange
+};
+const qFarbe = new URLSearchParams(location.search).get('farbe');
+const GRADE = GRADES[qFarbe] || null;   // Standard: keine Umfärbung, Farben kommen aus der Referenzpalette
 const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-  uniforms: { tScene: { value: rt.texture }, uT: { value: 0 }, uRT: { value: 0 }, uRain: { value: 1 }, uRes: { value: new THREE.Vector2(1920, 1080) }, uFlash: { value: 0 }, uFade: { value: 0 }, uInk: { value: 0 }, uShake: { value: new THREE.Vector2() }, uSpeed: { value: 0 }, uSpeedC: { value: new THREE.Vector2(0.5, 0.5) }, uBlack: { value: 0 } },
+  uniforms: { tScene: { value: rt.texture }, uT: { value: 0 }, uRT: { value: 0 }, uRain: { value: 1 }, uRes: { value: new THREE.Vector2(1920, 1080) }, uFlash: { value: 0 }, uFade: { value: 0 }, uInk: { value: 0 }, uShake: { value: new THREE.Vector2() }, uSpeed: { value: 0 }, uSpeedC: { value: new THREE.Vector2(0.5, 0.5) }, uBlack: { value: 0 }, uGSh: { value: new THREE.Vector3(...(GRADE ? GRADE.sh : [0,0,0])) }, uGMid: { value: new THREE.Vector3(...(GRADE ? GRADE.mid : [.5,.5,.5])) }, uGHi: { value: new THREE.Vector3(...(GRADE ? GRADE.hi : [1,1,1])) }, uGAc: { value: new THREE.Vector3(...(GRADE ? GRADE.ac : [1,0,0])) }, uGAmt: { value: GRADE ? GRADE.amt : 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
-  fragmentShader: `uniform sampler2D tScene; uniform float uT, uRT, uRain, uFlash, uFade, uInk, uSpeed, uBlack; uniform vec2 uRes, uShake, uSpeedC; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tScene; uniform float uT, uRT, uRain, uFlash, uFade, uInk, uSpeed, uBlack; uniform vec2 uRes, uShake, uSpeedC; uniform vec3 uGSh, uGMid, uGHi, uGAc; uniform float uGAmt; varying vec2 vUv;
   ${GLSL_NOISE}
   float rainL(vec2 p, float t, float sc, float spd, float th){ p.x += p.y*.22; vec2 g = vec2(p.x*sc, p.y*sc*.11 + t*spd); vec2 id = floor(g), f = fract(g);
     float h = hash(id); float x = .15+.7*fract(h*17.31); float w = smoothstep(.055, 0., abs(f.x - x)); float len = smoothstep(.0,.25,f.y)*smoothstep(.95,.55,f.y);
@@ -276,6 +293,13 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
   void main(){
     vec2 uv = vUv + uShake;
     vec3 c = texture2D(tScene, uv).rgb;
+    if (uGAmt > 0.) {   // Farbgrading: Helligkeit -> Schatten/Mitte/Licht, Rot -> Akzent
+      float gL = dot(c, vec3(.299,.587,.114)); float gR = smoothstep(.06,.22, c.r - max(c.g,c.b));
+      float k = pow(clamp(gL*1.15, 0., 1.), .75);
+      vec3 gm = k < .45 ? mix(uGSh, uGMid, k/.45) : mix(uGMid, uGHi, (k-.45)/.55);
+      gm = mix(gm, uGAc*(.35+.9*gL), gR);
+      c = mix(c, gm, uGAmt);
+    }
     float asp = uRes.x/uRes.y; vec2 p = vec2(uv.x*asp, uv.y);
     float r = rainL(p, uRT, 120., 2.6, .5)*.16 + rainL(p+3.1, uRT, 60., 2.0, .58)*.24 + rainL(p+7.7, uRT, 26., 1.4, .8)*.34;
     c += vec3(.86,.88,.92)*r*uRain;
@@ -286,9 +310,9 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
     c = mix(c, vec3(.95), sl*uSpeed*.7);
     // Tusche-Modus: harte Tusche auf Papier, Rot bleibt
     float L = dot(c, vec3(.299,.587,.114)); float red = smoothstep(.06,.2, c.r - max(c.g,c.b));
-    vec3 paper = vec3(.9,.88,.83)*(.94+.06*noise(uv*vec2(asp,1.)*90.));
-    vec3 ink = mix(vec3(.04), paper, smoothstep(.3, .52, L + (noise(uv*300.)-.5)*.06));
-    ink = mix(ink, vec3(.62,.05,.07), red);
+    vec3 paper = vec3(.859,.824,.784)*(.94+.06*noise(uv*vec2(asp,1.)*90.));
+    vec3 ink = mix(vec3(.051,.051,.063), paper, smoothstep(.3, .52, L + (noise(uv*300.)-.5)*.06));
+    ink = mix(ink, vec3(.478,.122,.141), red);
     c = mix(c, ink, uInk);
     // Korn, Vignette, Blitz, Blende
     float gr = hash(uv*uRes + floor(uT*12.)*13.) - .5; c += gr*.045;
@@ -438,12 +462,34 @@ function resize() {
 addEventListener('resize', resize); resize();
 let t = 0, playing = true, prev = performance.now();
 const playB = document.getElementById('play');
-playB.addEventListener('click', () => { playing = !playing; playB.textContent = playing ? '❚❚' : '►'; playB.setAttribute('aria-label', playing ? 'Pause' : 'Abspielen'); });
-document.getElementById('again').addEventListener('click', () => { t = 0; });
+// Tonspur: von tools/ton.py im Code synthetisiert (onetake-Tonpalette + Wuxia-Materialien + lokale Stimmen)
+const TON = new URL('./ton.m4a?v=2', import.meta.url).href;
+const snd = (() => { const a = new Audio(); a.preload = 'auto'; a.src = TON; return {
+  start(t) { a.currentTime = Math.min(t, LEN - 0.05); a.play().catch(() => {}); }, stop() { a.pause(); }, loop() { a.currentTime = 0; a.play().catch(() => {}); },
+  drift(t) { if (!a.paused && Math.abs(a.currentTime - t) > 0.12) a.currentTime = t; } }; })(), sndOn = { v: false };
+const sndB = document.createElement('button'); sndB.type = 'button'; sndB.className = 'snd'; sndB.textContent = '♪ Ton an'; sndB.setAttribute('aria-pressed', 'false');
+playB.parentNode.insertBefore(sndB, playB);
+sndB.addEventListener('click', () => { sndOn.v = !sndOn.v; sndB.textContent = sndOn.v ? '♪ Ton aus' : '♪ Ton an'; sndB.setAttribute('aria-pressed', String(sndOn.v)); if (sndOn.v && playing) snd.start(t); else snd.stop(); });
+playB.addEventListener('click', () => { playing = !playing; playB.textContent = playing ? '❚❚' : '►'; playB.setAttribute('aria-label', playing ? 'Pause' : 'Abspielen'); if (sndOn.v) { if (playing) snd.start(t); else snd.stop(); } });
+document.getElementById('again').addEventListener('click', () => { t = 0; if (sndOn.v && playing) snd.start(0); });
 window.NKfilm = (tt) => frame(tt);
+// Ereignisse für den Ton (tools/ton.py liest sie aus, damit Bild und Ton dieselben Zeiten haben).
+// pan: -1 links … 1 rechts (Bildposition), v: Stärke
+window.__events = () => ({ T: LEN, events: [
+  { t: 3.0, kind: 'cut', pan: 0.3, v: 0.6 }, { t: 9.0, kind: 'cut', pan: 0.2, v: 0.5 }, { t: 12.0, kind: 'cut', pan: -0.2, v: 0.7 },
+  { t: 10.05, kind: 'bubble', pan: 0.6, v: 0.4, line: 'mei' }, { t: 12.75, kind: 'bubble', pan: -0.5, v: 0.4, line: 'maske' }, { t: 28.75, kind: 'bubble', pan: 0.5, v: 0.4, line: 'krieg' },
+  { t: 13.45, kind: 'thunder', pan: 0, v: 1 },
+  { t: 15.0, kind: 'shatter', pan: 0.1, v: 1 }, { t: 15.55, kind: 'slash', pan: -0.3, v: 0.8, pan_to: 0.4 },
+  { t: 16.05, kind: 'draw', pan: 0.2, v: 0.7 },
+  { t: 16.9, kind: 'swing', pan: -0.5, v: 0.7, pan_to: 0.5 }, { t: 17.12, kind: 'clash', pan: 0.56, v: 0.75 }, { t: 18.4, kind: 'clash', pan: 0.6, v: 0.5 },
+  { t: 20.3, kind: 'swing', pan: 0.5, v: 0.8, pan_to: -0.1 }, { t: 20.52, kind: 'clash', pan: 0.26, v: 1 }, { t: 21.0, kind: 'swing', pan: -0.3, v: 0.6, pan_to: 0.3 }, { t: 21.6, kind: 'clash', pan: 0.26, v: 0.65 },
+  { t: 23.1, kind: 'swing', pan: -0.4, v: 0.8, pan_to: 0.2 }, { t: 23.3, kind: 'cut_flesh', pan: -0.1, v: 0.9 },
+  { t: 26.0, kind: 'cut', pan: 0, v: 0.4 }, { t: 28.0, kind: 'cut', pan: -0.2, v: 0.5 },
+  { t: 30.9, kind: 'title', pan: 0, v: 1 },
+], scenes: [[0, 6, 'aussen'], [6, 12, 'innen'], [12, 15, 'aussen'], [15, 23.15, 'kampf'], [23.15, 25.6, 'zeitlupe'], [25.6, 30.6, 'aussen'], [30.6, 33, 'titel']] });
 const rendering = new URLSearchParams(location.search).has('render');
 if (rendering) document.body.classList.add('render');
 Promise.all([texReady, document.fonts.load('700 italic 76px Lettering').catch(() => {})]).then(() => {
   makeBubbles(); document.body.classList.add('ready'); window.NKready = true;
-  if (!rendering) { prev = performance.now(); const loop = (now) => { const dt = clamp((now - prev) / 1000, 0, 0.1); prev = now; if (playing) { t += dt; if (t >= LEN) t -= LEN; } frame(t); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+  if (!rendering) { prev = performance.now(); const loop = (now) => { const dt = clamp((now - prev) / 1000, 0, 0.1); prev = now; if (playing) { t += dt; if (t >= LEN) { t -= LEN; if (sndOn.v) snd.loop(); } else if (sndOn.v) snd.drift(t); } frame(t); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
 });
