@@ -1,0 +1,17 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEUN KLINGEN · 九剑 — Dunkle 2D-Stilprobe im Code</title>
+<meta name="description" content="Dunkle Kungfupunk-Graphic-Novel im Code: Regen, Messing, Dampf, ein Schwertzug im Tusche-Modus.">
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0a0b; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100svh; }
+  .ui { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; font: 14px/1 Georgia, serif; color: #efe6d2; }
+  .ui button { min-width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(239,230,210,.4); background: rgba(10,9,14,.55); color: inherit; font: inherit; padding: 0 16px; cursor: pointer; }
+  .ui button:hover { border-color: #efe6d2; }
+  .ui a { color: inherit; padding: 13px 4px; text-decoration: none; border-bottom: 1px solid rgba(239,230,210,.3); }
+  body.render .ui { display: none; }
+</style></head><body>
+<canvas id="c" aria-label="Animierte Stilprobe: Shen Ye im Regen, Schwertzug im Tusche-Modus"></canvas>
+<div class="ui"><button id="play" aria-label="Pause">❚❚</button><button id="again">↺ Neu</button><a href="../">Stilproben</a></div>
+<script src="klinge.js?v=1"></script>
+</body></html>

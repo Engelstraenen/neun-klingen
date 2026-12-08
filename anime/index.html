@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEUN KLINGEN · 九剑 — Anime-Stile in 3D</title>
+<meta name="description" content="Eine animierte 3D-Szene, fünf Anime-Looks per Shader, Höhepunkt im Tusche-Modus. Komplett im Code.">
+<link rel="stylesheet" href="../style.css?v=5">
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js", "three/addons/": "../vendor/three/addons/" } }</script>
+</head>
+<body>
+<canvas id="stage" aria-label="Animierte 3D-Szene"></canvas>
+<header class="top">
+  <p class="logo"><span class="logo-cn">九剑</span> NEUN KLINGEN · <a class="toplink" href="../">2D-Stilproben</a></p>
+  <p class="scene-caption" id="caption"></p>
+</header>
+<nav class="styles" id="styles" aria-label="Anime-Stil wählen"></nav>
+<div class="transport">
+  <button class="play" id="play" aria-label="Pause">❚❚</button>
+  <button class="ink-btn" id="ink" aria-pressed="true" title="Tusche-Modus beim Höhepunkt">墨 Tusche-Modus</button>
+  <div class="bar" id="bar" role="slider" aria-label="Zeitleiste" aria-valuemin="0" aria-valuemax="12" tabindex="0"><span id="fill"></span><span class="ink-zone"></span></div>
+  <span class="time" id="time">0.0 s</span>
+</div>
+<script src="../js/core.js?v=4"></script>
+<script type="module" src="anime.js?v=4"></script>
+</body>
+</html>
