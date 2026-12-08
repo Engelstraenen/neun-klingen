@@ -25,6 +25,7 @@ Dark-China-Gothic-Anime (Genre-Vorbild: Phantom Blade Zero, Lore aus chinesische
 - Pages: gh-pages als ein Commit aus `main:site` (commit-tree, siehe globale Masterfile)
 
 ## 9. Entschieden
+- 08.12.2026 (Eugen): Vektor-Weg. Gemalte Panels werden per `tools/vektor.py` (OpenCV, Tonstufen + Rot als geglättete SVG-Pfade) zu reiner Vektor-Tusche; Seite `site/pilot-vektor/` (keine Pixelbilder, Bewegung aus `site/pilot/pilot.js`). Ersetzt das reine Canvas-Malen (sah „total scheiße“ aus).
 - 08.12.2026 (Eugen, nach Vergleich Bild- vs. Code-Fassung): „Nur Code“. Pilot wird ohne KI-Bilder weitergebaut: `site/pilot-code/` (painter.js malt alle Panels im Canvas, Farbe + Tiefenkarte; Bewegung/Effekte aus `site/pilot/pilot.js`). Stil: Tusche-Silhouetten mit Streiflicht (Mond oben rechts), Gesichter im Hutschatten, Haar/Stoff als wehende Bänder, ferne Berge weich. Bild-Fassung `site/pilot/` bleibt nur als Vergleich.
 - 07.12.2026 (Eugen): Format = Motion Comic / Hybrid wie Storyboard `referenz/hybrid-pilot.png`: Panels als erzeugte Standbilder (Look der Figurenblätter in `referenz/`), im Code bewegt sich alles. Held heißt Ryu. Seite `site/pilot/`.
 - 07.12.2026 (Eugen, ersetzt den Punkt zu erzeugten Bildern): Alles im Code, keine KI-Bilder. Anime-Look per three.js: Toon-Shading + Konturen + VRM-Figuren (VRoid Studio), mit Regen, Licht, Nebel, Funken. Look-Test `site/anime3d/`.

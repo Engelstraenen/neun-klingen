@@ -37,7 +37,7 @@ const tl = new THREE.TextureLoader();
 const loadTex = (u, srgb) => new Promise((res) => tl.load(u, (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; res(t); }, undefined, () => res(null)));
 const small = Math.min(innerWidth, innerHeight) < 700;
 const TEX = {};
-const texReady = window.NK_PAINT ? Promise.resolve().then(() => Object.assign(TEX, window.NK_PAINT(THREE, IDS))) : Promise.all(IDS.map(async (id) => {
+const texReady = window.NK_PAINT ? Promise.resolve().then(() => window.NK_PAINT(THREE, IDS)).then((r) => Object.assign(TEX, r)) : Promise.all(IDS.map(async (id) => {
   const [img, dep] = await Promise.all([loadTex(`assets/${id.toLowerCase()}${small ? '-m' : ''}.webp?v=1`, true), loadTex(`assets/${id.toLowerCase()}-d.webp?v=1`, false)]);
   TEX[id] = { img, dep };
 }));
