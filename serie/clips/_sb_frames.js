@@ -1,0 +1,90 @@
+// ================= Storyboard-Einstellungen =================
+const GY=900;
+const FRM={
+coldopen(c){sky(c);moon(c,0,300,W*.5,420);graveyard(c,GY-60);heroAt(c,960,GY+20,520,'stand',1,{glow:1});[[300,1],[520,.8],[1400,.85],[1640,1],[180,.6],[1780,.6]].forEach(([x,s],i)=>asnAt(c,x,GY+10,360*s,'crouch',x<960?1:-1,{}));rainL(c)},
+slash(c){c.fillStyle='rgb(214,204,186)';c.fillRect(0,0,W,H);gtone(c,0,0,W,H,(x,y)=>clamp(Math.hypot(x-960,y-560)/1200-.2),10,'rgba(20,18,16,.6)');const circ=[];for(let i=0;i<=60;i++){const a=-2.2+i/60*Math.PI*2.05;circ.push([960+Math.cos(a)*700,560+Math.sin(a)*420])}brush(c,circ,{w:120,a:.95,dry:.6,seed:1400,tin:.03,tout:.5,nb:26});
+ [[300,300,1,'leap'],[620,180,1,'leap'],[1300,180,-1,'leap'],[1620,320,-1,'leap']].forEach(([x,y,f,p])=>asnAt(c,x,y+200,300,p,f,{col:'14,12,11'}));heroAt(c,960,900,560,'slash',1,{col:'8,7,6'});bigText(c,'斬',1600,200,200,'190,20,24')},
+dying(c){sky(c,'#160d0c');moon(c,0,200,1500,260);c.fillStyle='#070606';c.fillRect(0,820,W,260);heroAt(c,1250,880,640,'stand',-1,{drawn:1,bloody:1},{blade:150,sF:-30,eF:-20});asnAt(c,620,900,560,'kneel',1,{split:.0});maskHD(c,640,720,60,1,1,0,0);bsplat(c,620,860,40,240,9,1);bigText(c,'…兄?',470,330,90);bigText(c,'„…BRUDER?“',470,440,46,'220,210,190',0,'NotoSC','700');rainL(c,.7)},
+city(c){sky(c,'#1c1010');moon(c,0,140,1500,200);skyline(c,700,3,'30,22,22',1,1.2,1);skyline(c,860,9,'14,11,11',1,1.6,1);for(let i=0;i<12;i++)lantern(c,100+i*160,720+Math.sin(i)*40,16);heroAt(c,1200,1020,520,'walk',-1);ning(c,700,1030,380,{pose:'fall',f:1,tal:false});groundFog(c,950,.6);rainL(c)},
+temple(c){sky(c);temple(c,960,GY+80,1);ghost(c,960,GY+20,520,{});heroAt(c,1580,GY+120,420,'stand',-1);groundFog(c,GY+40,.7,'50,40,38');rainL(c,.8)},
+seal(c){c.fillStyle='#050404';c.fillRect(0,0,W,H);lantern(c,760,560,230,1,1);c.save();c.font='900 160px NotoSC';c.textAlign='center';c.fillStyle='rgba(20,4,6,.9)';c.fillText('夜',760,620);c.restore();c.drawImage(SEAL2,1150,440,240,240);c.strokeStyle=`rgba(${PALE},.5)`;c.setLineDash([12,12]);c.lineWidth=3;c.beginPath();c.moveTo(900,560);c.lineTo(1150,560);c.stroke();c.setLineDash([]);
+ mother(c,1700,1100,700,{eyesGlow:1});bigText(c,'„ER IST ZURÜCK.“',1500,980,50,'230,40,40',0,'NotoSC','700')},
+ghostning(c){interior(c);candle(c,400,760);ning(c,800,950,300,{pose:'fall',tal:false});ghost(c,1150,880,560,{tear:1,lantern:true});rainL(c,.2)},
+beams(c){sky(c,'#200c08');temple(c,960,1300,1.6,1);c.fillStyle='#0b0908';c.fillRect(0,540,W,40);yan(c,560,560,420,{pose:'attack',f:1});heroAt(c,1360,560,420,'guard',-1);speedR(c,960,400,300,40,8,.5)},
+truce(c){interior(c);candle(c,960,780,1.4);yan(c,640,960,520,{pose:'stand',f:1});heroAt(c,1300,960,520,'stand',-1,{drawn:0});bigText(c,'干杯',960,230,90)},
+moonfull(c){sky(c,'#1c0f0e');moon(c,0,330,960,400);skyline(c,900,5,'12,10,10',1,1.4);ghost(c,640,930,440,{});heroAt(c,1260,960,440,'stand',-1);bigText(c,'„HIER IST IMMER VOLLMOND.“',960,990,44,'220,210,190',0,'NotoSC','700')},
+market(c){market(c);heroAt(c,960,1040,460,'walk',1);groundFog(c,980,.5);rainL(c,.7)},
+chains(c){market(c);asnAt(c,600,900,500,'attack',1);for(let k=0;k<2;k++){c.strokeStyle='rgba(170,160,150,.9)';c.lineWidth=5;c.setLineDash([10,6]);c.beginPath();c.moveTo(700,560);c.quadraticCurveTo(1000+k*80,200+k*120,1350,480+k*60);c.stroke();c.setLineDash([])}heroAt(c,1400,980,500,'guard',-1);bsplat(c,1300,500,20,80,5,1);bigText(c,'ジャラッ',600,180,110)},
+armopen(c){c.fillStyle='#070606';c.fillRect(0,0,W,H);c.save();c.translate(960,560);c.rotate(-.2);c.fillStyle='#1a1817';c.fillRect(-700,-120,1400,240);for(let k=0;k<6;k++){c.fillStyle='#262321';c.fillRect(-640+k*230,-110,200,220);c.strokeStyle='rgba(200,190,170,.3)';c.lineWidth=3;c.strokeRect(-640+k*230,-110,200,220)}
+ c.globalCompositeOperation='lighter';const g=c.createRadialGradient(0,0,0,0,0,360);g.addColorStop(0,'rgba(255,240,220,.95)');g.addColorStop(.3,'rgba(255,60,40,.6)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(-400,-400,800,800);c.restore();ghost(c,960,680,240,{a:.35,lantern:false})},
+whisper(c){c.fillStyle='#050404';c.fillRect(0,0,W,H);heroFaceL(c,960,560,1.4);bigText(c,'„REN…“',1450,300,90,'230,210,200',0,'Zhi','400')},
+hack(c){c.fillStyle='#0b0909';c.fillRect(0,0,W,H);c.fillStyle='#1c1917';c.fillRect(1100,200,520,700);for(let k=0;k<6;k++){c.strokeStyle='rgba(200,180,140,.35)';c.lineWidth=4;c.beginPath();c.arc(1360,550,60+k*40,k,k+4);c.stroke()}ning(c,640,1000,640,{pose:'reach'})},
+archive(c){c.fillStyle='#0a0808';c.fillRect(0,0,W,H);for(let r=0;r<5;r++)for(let k=0;k<12;k++)maskHD(c,150+k*148,170+r*170,40,k%2?1:-1,1,0,0);c.fillStyle='rgba(0,0,0,.45)';c.fillRect(0,0,W,H);ning(c,960,1080,420,{pose:'stand',tal:false})},
+register(c){c.fillStyle='#d7cbb4';c.fillRect(0,0,W,H);c.fillStyle='#1a1410';c.font='400 64px Brush';for(let k=0;k<9;k++){c.fillText(['百面録','壹 夜刃','貳 白面','參 …','肆 …','伍 …','陸 …','柒 …','捌 …'][k],1700-k*190,140);}
+ c.save();c.globalAlpha=.9;c.strokeStyle=`rgba(${BL},1)`;c.lineWidth=10;c.beginPath();c.ellipse(1510,500,90,380,0,0,7);c.stroke();c.restore();bigText(c,'MASKE EINS: YE REN',700,900,60,'180,20,24',0,'NotoSC','900')},
+mirror(c){c.fillStyle='#060505';c.fillRect(0,0,W,H);c.fillStyle='#14110f';c.beginPath();c.ellipse(1300,520,320,420,0,0,7);c.fill();c.save();c.beginPath();c.ellipse(1300,520,300,400,0,0,7);c.clip();c.fillStyle='#2a2623';c.fillRect(900,100,800,900);maskHD(c,1300,520,120,1,1,0,0);c.restore();heroAt(c,600,1080,700,'reach',1)},
+bai(c){sky(c,'#180c0b');moon(c,0,260,960,330);skyline(c,820,12,'12,10,10',1,1.4);bai(c,960,820,520,'guard',1);rainL(c)},
+armbreak(c){c.fillStyle='#0a0808';c.fillRect(0,0,W,H);speedR(c,960,540,220,70,3,.7);const R=rng(8);for(let i=0;i<26;i++){c.save();c.translate(960+(R()-.5)*900,540+(R()-.5)*600);c.rotate(R()*7);c.fillStyle=R()<.3?`rgba(${BLL},1)`:'#2a2725';c.fillRect(-20,-10,40+R()*60,20);c.restore()}bigText(c,'バキッ',960,540,260)},
+soulgive(c){sky(c,'#120a0a');heroAt(c,820,1000,520,'kneel',1);ghost(c,1150,940,560,{fade:.6,lantern:false,tear:1});c.save();c.globalCompositeOperation='lighter';for(let k=0;k<40;k++){const R=rng(70+k);c.fillStyle='rgba(255,150,120,.5)';c.beginPath();c.arc(1100-R()*300,700-R()*300+k*6,3+R()*5,0,7);c.fill()}c.restore()},
+unmask(c){c.fillStyle='#050404';c.fillRect(0,0,W,H);heroFaceL(c,600,560,1.2,{noMask:1,hair:PALE});c.save();c.translate(W,0);c.scale(-1,1);heroFaceL(c,600,560,1.2,{noMask:1,hair:PALE});c.restore();c.fillStyle='#000';c.fillRect(955,0,10,H);bigText(c,'同じ顔',960,980,60)},
+past(c){interior(c);for(let i=0;i<8;i++)lantern(c,200+i*220,380,40,.9,1);kid(c,760,980,300,{});kid(c,980,990,300,{white:1,f:-1});ghost(c,1320,1000,300,{lantern:false});sepia(c,.7)},
+gate(c){sky(c,'#2a0808');moon(c,0,380,960,460);c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(960,600,40,960,600,520);g.addColorStop(0,'rgba(255,230,220,.9)');g.addColorStop(.3,'rgba(255,40,30,.5)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();
+ for(let k=0;k<18;k++){const a=k/18*7;brush(c,SP([[960+Math.cos(a)*120,600+Math.sin(a)*90],[960+Math.cos(a+.6)*600,600+Math.sin(a+.6)*400]],4),{w:20,a:.8,dry:.5,seed:200+k,tout:.9})}mother(c,960,1200,560,{});skyline(c,950,14,'10,8,8',1,1.5)},
+kill(c){c.fillStyle='rgb(214,204,186)';c.fillRect(0,0,W,H);kid(c,700,900,520,{white:1,pose:'attack'});ghost(c,1180,900,520,{lantern:false,tear:1});bloodBurst(c,1080,520,320,11);bigText(c,'命令だ',960,140,90,'20,16,14')},
+forge(c){c.fillStyle='#0a0707';c.fillRect(0,0,W,H);c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(960,760,20,960,760,600);g.addColorStop(0,'rgba(255,140,60,.7)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,W,H);c.restore();yan(c,620,1000,520,{pose:'attack'});c.fillStyle='#1e1b19';c.fillRect(900,640,620,120);ghost(c,1220,620,220,{a:.4,lantern:false})},
+break(c){c.fillStyle='rgb(214,204,186)';c.fillRect(0,0,W,H);speedR(c,960,540,260,80,4,.9);heroAt(c,960,1000,620,'scream',1,{glow:1});bigText(c,'ア゙ア゙ア゙ッ',960,170,120,'20,16,14')},
+forgive(c){sky(c,'#140b0b');moon(c,0,240,960,380);heroAt(c,880,1060,620,'kneel',1);ghost(c,1080,1000,600,{tear:1,lantern:false});rainL(c,.6)},
+confess(c){interior(c);candle(c,960,760,1.2);yan(c,960,1040,640,{pose:'kneel'});bigText(c,'„ICH HABE IHN GEMACHT.“',960,180,56,'220,210,190',0,'NotoSC','700')},
+spy(c){treeFort(c,1200,900,.9);ning(c,520,1020,420,{pose:'kneel',tal:false});mother(c,1300,1120,760,{eyesGlow:1});c.fillStyle='rgba(230,220,200,1)';c.beginPath();c.moveTo(640,700);c.lineTo(700,680);c.lineTo(680,720);c.fill()},
+burn(c){sky(c,'#2a0a06');temple(c,960,GY+80,1,1);[[400,1],[700,-1],[1250,1],[1550,-1]].forEach(([x,f])=>asnAt(c,x,GY+60,340,'attack',f))},
+bigtal(c){sky(c,'#160a0a');skyline(c,920,4,'10,8,8',1,1.4);c.save();c.translate(960,430);c.fillStyle='rgba(230,200,120,.92)';c.fillRect(-260,-380,520,760);c.fillStyle=`rgba(${BL},1)`;c.font='900 170px NotoSC';c.textAlign='center';c.fillText('敕',0,-170);c.fillText('令',0,20);c.fillText('破',0,210);c.globalCompositeOperation='lighter';const g=c.createRadialGradient(0,0,0,0,0,900);g.addColorStop(0,'rgba(255,120,60,.35)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(-900,-900,1800,1800);c.restore();ning(c,960,1080,300,{pose:'reach',tal:false})},
+eye(c){c.fillStyle='#070606';c.fillRect(0,0,W,H);yan(c,700,1100,900,{pose:'scream',patch:1});bloodBurst(c,760,300,220,15);bigText(c,'ぐあっ',1400,300,140)},
+sister(c){c.fillStyle='#050404';c.fillRect(0,0,W,H);maskHD(c,700,540,220,1,1,0,0);c.save();c.beginPath();c.rect(960,0,960,H);c.clip();c.fillStyle='#e4d9c6';c.beginPath();c.ellipse(1240,540,170,220,0,0,7);c.fill();c.fillStyle='#0a0808';c.beginPath();c.ellipse(1240,400,190,120,0,Math.PI,0);c.fill();for(const d of[-1,1]){c.beginPath();c.ellipse(1240+d*70,530,26,10,0,0,7);c.fill()}c.restore();bigText(c,'„…JIE?“',960,960,60)},
+tree(c){treeFort(c,960,900,1);rainL(c,.8)},
+climb(c){treeFort(c,1500,1600,1.8);heroAt(c,800,700,420,'leap',1,{drawn:1});[[500,500,1],[1100,420,-1],[900,980,1]].forEach(([x,y,f])=>asnAt(c,x,y,300,'leap',f));rainL(c)},
+duel(c){sky(c,'#1a0c0b');moon(c,0,360,960,420);brush(c,SP([[-100,820],[700,760],[1400,800],[2100,740]],6),{w:70,a:1,dry:.3,seed:7});heroAt(c,700,790,520,'slash',1,{drawn:1});bai(c,1240,790,520,'attack',-1);bloodArc(c,SP([[900,500],[960,420],[1040,480]],4),1,20,3);rainL(c)},
+reveal(c){c.fillStyle='#050404';c.fillRect(0,0,W,H);bai(c,960,1200,1100,'stand',-1);bigText(c,'„SIE IST UNSERE MUTTER.“',960,980,58,'220,210,190',0,'NotoSC','700')},
+mother(c){treeFort(c,960,1000,.7);mother(c,960,1200,1000,{eyesGlow:1});heroAt(c,300,1060,300,'stand',1)},
+gatecut(c){FRM.gate(c);heroAt(c,960,1000,520,'slash',1,{drawn:1});const circ=[];for(let i=0;i<=30;i++){const a=-.4+i/30*1.6;circ.push([960+Math.cos(a)*600,500+Math.sin(a)*300])}brush(c,circ,{w:40,col:PALE,a:.9,dry:.4,seed:3})},
+lantern(c){c.fillStyle='#050404';c.fillRect(0,0,W,H);const R=rng(3);for(let i=0;i<40;i++){c.save();c.translate(960+(R()-.5)*800,500+(R()-.5)*500);c.rotate(R()*7);c.fillStyle=R()<.5?'rgba(190,24,26,.9)':'rgba(60,4,6,.9)';c.beginPath();c.moveTo(0,0);c.lineTo(40+R()*40,10);c.lineTo(20,40+R()*30);c.fill();c.restore()}ghost(c,960,1100,500,{fade:.5,lantern:false,tear:1});heroAt(c,960,380,260,'reach',1,{},{sF:170})},
+mooneye(c){sky(c,'#160808');moon(c,0,420,960,500);c.fillStyle='#120404';c.beginPath();c.ellipse(960,500,260,90,0,0,7);c.fill();c.fillStyle='rgb(255,190,60)';c.beginPath();c.ellipse(960,500,80,80,0,0,7);c.fill();c.fillStyle='#000';c.beginPath();c.ellipse(960,500,18,72,0,0,7);c.fill();skyline(c,960,21,'8,6,6',1,1.5)},
+// ----- Staffel 2 -----
+ferry(c){underworld(c);c.fillStyle='#0c0a09';c.beginPath();c.moveTo(600,860);c.lineTo(1300,860);c.lineTo(1200,920);c.lineTo(700,920);c.fill();heroAt(c,820,860,380,'stand',1);yan(c,1150,860,380,{pose:'stand',f:-1});lantern(c,950,640,28)},
+hungry(c){market(c);sepia(c,.3);for(let k=0;k<8;k++)ghost(c,150+k*240,1000,300+hash(k)*120,{a:.35,lantern:false});heroAt(c,960,1060,420,'walk',1)},
+judge(c){c.fillStyle='#0b0908';c.fillRect(0,0,W,H);c.fillStyle='#1e1715';c.fillRect(560,120,800,520);mother(c,960,900,700,{});c.fillStyle='rgba(0,0,0,.4)';c.fillRect(0,0,W,H);bigText(c,'判',960,300,300,'190,20,24');heroAt(c,960,1080,300,'kneel',1)},
+widow(c){underworld(c);yan(c,780,840,460,{pose:'kneel'});ghost(c,1150,820,460,{lantern:true})},
+paper(c){sky(c,'#160d0d');skyline(c,900,6,'12,10,10',1,1.3);for(let k=0;k<6;k++){const x=260+k*280,s=300+hash(k)*80;c.fillStyle='rgba(225,210,170,.9)';c.fillRect(x-s*.15,900-s,s*.3,s*.7);c.fillStyle=`rgba(${BL},1)`;c.font=`900 ${s*.15}px NotoSC`;c.textAlign='center';c.fillText('敕',x,900-s*.7)}ning(c,960,1060,360,{pose:'reach'})},
+qian(c){interior(c);sepia(c,.6);mother(c,960,1300,600,{});kid(c,700,1000,240,{});kid(c,1220,1000,240,{f:-1})},
+soup(c){underworld(c);ghost(c,960,900,560,{lantern:false});c.fillStyle='#2a2320';c.beginPath();c.ellipse(1150,700,60,25,0,0,7);c.fill()},
+demon(c){sky(c,'#2a0606');moon(c,0,300,960,380);bai(c,960,1100,700,'scream',1,{rimCol:'255,60,40'});speedR(c,960,500,300,50,9,.6)},
+bridge(c){underworld(c);heroAt(c,760,700,300,'walk',1);ghost(c,1060,700,300,{lantern:true})},
+eye2(c){FRM.mooneye(c);heroAt(c,960,1060,300,'stand',1)},
+// ----- Staffel 3 -----
+moonfall(c){sky(c,'#2a0606');moon(c,0,600,960,300);skyline(c,900,8,'10,8,8',1,1.3,1);for(let k=0;k<9;k++)ghost(c,150+k*200,1000,220,{a:.35,lantern:false})},
+banner(c){sky(c,'#160c0b');moon(c,0,220,1500,240);skyline(c,900,13,'12,10,10',1,1.2);for(let k=0;k<7;k++)asnAt(c,300+k*220,1000,340,'stand',1,{noMask:k===3});c.fillStyle=`rgba(${BL},.95)`;c.fillRect(940,160,90,520);bigText(c,'百',985,400,90)},
+girl(c){sky(c);kid(c,960,1000,420,{});lantern(c,1080,780,30);rainL(c)},
+lastwine(c){sky(c,'#2a0808');moon(c,0,500,960,400);yan(c,960,1060,620,{pose:'guard',patch:1})},
+factory(c){c.fillStyle='#0a0707';c.fillRect(0,0,W,H);for(let k=0;k<8;k++){c.fillStyle='#1a1514';c.fillRect(100+k*230,300,140,780)}c.save();c.globalCompositeOperation='lighter';brush(c,SP([[100,900],[600,400],[1100,700],[1700,200]],8),{w:120,col:'255,60,40',a:.6,dry:.6,seed:5});c.restore()},
+sun(c){c.fillStyle='#d8c7a2';c.fillRect(0,0,W,H);skyline(c,800,5,'90,70,55',1,1.2);kid(c,700,1000,300,{});kid(c,960,1000,300,{white:1});kid(c,1220,1000,300,{col:'#ddd'})},
+brother(c){sky(c,'#1e0808');heroAt(c,800,1000,520,'attack',1,{drawn:1});bai(c,1150,1000,520,'fall',-1,{rimCol:'255,60,40'});bloodBurst(c,1050,560,260,21)},
+brush(c){sky(c,'#140a0a');skyline(c,1000,11,'10,8,8',1,1.5);c.save();c.globalCompositeOperation='lighter';brush(c,SP([[200,700],[700,200],[1300,260],[1700,600]],8),{w:90,col:'255,140,80',a:.7,dry:.5,seed:9});c.restore();ning(c,960,1060,360,{pose:'reach'})},
+lantern2(c){sky(c);moon(c,0,300,960,380);kid(c,800,1040,300,{});lantern(c,900,820,40);heroAt(c,1300,1060,420,'stand',-1)},
+end(c){c.fillStyle='#cfc8bb';c.fillRect(0,0,W,H);c.fillStyle='#f6f2ea';c.beginPath();c.arc(960,380,240,0,7);c.fill();skyline(c,880,3,'60,52,46',1,1.4);c.fillStyle='#1a1614';c.beginPath();c.moveTo(1400,860);c.quadraticCurveTo(1460,820,1520,860);c.lineTo(1460,845);c.fill();kid(c,700,1040,260,{})}};
+function heroFaceL(c,x,y,s,o={}){c.save();c.translate(x,y);c.scale(s,s);const hair=o.hair||PALE;
+ c.fillStyle='#3a332c';c.beginPath();c.ellipse(0,0,180,230,0,0,7);c.fill();for(let k=0;k<16;k++)brush(c,SP([[-200+k*26,-230],[-190+k*26+(k-8)*6,-60],[-200+k*26+(k-8)*12,40+hash(k)*80]],4),{w:22,col:hair,a:.85,dry:.5,seed:3000+k,tout:.8,nb:6});
+ for(const d of[-1,1]){c.fillStyle='#0a0808';c.beginPath();c.ellipse(d*70,10,46,16,d*.1,0,7);c.fill();c.fillStyle='rgb(220,30,30)';c.beginPath();c.arc(d*70,10,12,0,7);c.fill();c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(d*70,10,0,d*70,10,70);g.addColorStop(0,'rgba(255,60,40,.6)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(d*70-70,-60,140,140);c.restore()}
+ if(!o.noMask){c.fillStyle='#0b0a09';c.beginPath();c.moveTo(-160,60);c.quadraticCurveTo(0,40,160,60);c.lineTo(130,200);c.quadraticCurveTo(0,250,-130,200);c.closePath();c.fill();c.strokeStyle='rgb(205,165,80)';c.lineWidth=5;c.stroke();for(let k=-3;k<=3;k++){c.strokeStyle='rgba(205,165,80,.6)';c.lineWidth=3;c.beginPath();c.moveTo(k*30,110);c.lineTo(k*30,190);c.stroke()}}
+ else{c.strokeStyle='rgba(20,16,14,.8)';c.lineWidth=5;c.beginPath();c.moveTo(-40,140);c.quadraticCurveTo(0,130,40,140);c.stroke()}
+ c.restore()}
+// ---------- Reihenfolge ----------
+const ORDER=[];STORY.seasons.forEach((S,si)=>S.eps.forEach(e=>e.sh.forEach(([k])=>ORDER.push(k))));
+const _initSB=init;init=function(){_initSB();SMALL=mk(480,270)};
+blurSamples=function(){return 1};
+drawScene=function(c,t){MOONS=[];T0=2.5;const k=ORDER[Math.round(t)];c.save();FRM[k](c);c.restore();
+ c.save();for(const[F,sp,al,y0]of[[FOG1,22,.22,200],[FOG2,-14,.18,0]]){c.globalAlpha=al;c.drawImage(F,0,y0,W,H)}c.restore();
+ for(const[mx,my,mr,ma]of MOONS){c.save();c.globalCompositeOperation='lighter';const R=rng(5);for(let q=0;q<22;q++){const an=R()*Math.PI*2,len=mr*(2.2+R()*2.5),wd=.03+R()*.05,al=(.035+R()*.05)*ma;const g=c.createRadialGradient(mx,my,mr*.95,mx,my,len);g.addColorStop(0,`rgba(200,40,30,${al})`);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.moveTo(mx,my);c.arc(mx,my,len,an-wd,an+wd);c.closePath();c.fill()}c.restore()}
+ lb(c)};
+window.postFX=function(c,t){c.save();c.setTransform(1,0,0,1,0,0);const s=SMALL.getContext('2d');s.globalCompositeOperation='source-over';s.filter='none';s.drawImage(c.canvas,0,0,480,270);s.globalCompositeOperation='multiply';s.drawImage(SMALL,0,0);s.globalCompositeOperation='source-over';
+ c.globalCompositeOperation='lighter';c.globalAlpha=.38;c.filter='blur(12px)';c.drawImage(SMALL,0,0,W,H);c.globalAlpha=.22;c.filter='blur(36px)';c.drawImage(SMALL,0,0,W,H);c.filter='none';
+ c.globalCompositeOperation='overlay';c.globalAlpha=.10;c.drawImage(PAPER,0,0,W,H);c.globalAlpha=.14;c.drawImage(GRAINS[0],0,0,W,H);c.globalCompositeOperation='source-over';c.globalAlpha=1;
+ const vg=c.createRadialGradient(W/2,H/2,520,W/2,H/2,1150);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=vg;c.fillRect(0,0,W,H);c.restore()};

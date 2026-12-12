@@ -20,3 +20,14 @@ Lore: [LORE.md](LORE.md) (Recherche der erfolgreichsten chinesischen Geister-/Wu
 - `tools/render.py` – rendert alle Stile headless als MP4: `python3 tools/render.py 1 2 3 --fps 30 --w 1920 --h 1080`
 
 Lore-Quellen sind gemeinfreie Klassiker (Liaozhai Zhiyi, Reise nach Westen, Fengshen Yanyi, Legende der Weißen Schlange, Volksglaube). Figuren, Namen und Code sind eigene Schöpfungen.
+
+## Serie „九剑 NEUN KLINGEN“ im Stil „Blut & Tusche“ (Stand 12.12.2026)
+**Serienbibel und Storyboard:** https://engelstraenen.github.io/neun-klingen/serie/
+Dort finden sich das Intro (30 s), die Welt, acht Figuren mit Bild und Stimmprobe, der Folgenaufbau und das Storyboard für 3 Staffeln × 10 Folgen mit 62 Schlüsselbildern.
+
+- `serie/` – Quellcode: Tusche-Pinsel-Engine im Canvas 2D (`lib16.js` für 16:9, `lib.js` für 9:16), Figuren nach LORE.md (`clips/_nk_chars.js`), Intro (`clips/_nk_intro.js`), Storyboard (`clips/_sb_*.js`, `clips/_nk_sb.js`).
+- Bauen: `serie/build.sh`. Rendern mit Playwright und ffmpeg:
+  - Video: `LAND=1 node serie/render.js nkintro mp4 0 720`
+  - Standbilder: `LAND=1 node serie/render.js sb stills 0,1,2`
+- Stimmen: `serie/vo/*.py` mit Qwen3-TTS VoiceDesign auf der CPU. Die Prüfung läuft mit faster-whisper, der Ton wird mit ffmpeg gemischt (Ducking, −15 LUFS).
+- Schriften: siehe `serie/fonts/LIESMICH.md`. Videos liegen nicht im Git, nur das Intro auf der Seite.

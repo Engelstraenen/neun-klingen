@@ -7,3 +7,11 @@ vorschau/
 send/
 referenz/
 medien/
+serie/fonts/*.ttf
+serie/out/
+serie/stills/
+serie/_*.html
+serie/clips/nkintro.js
+serie/clips/sb.js
+serie/clips/nktest.js
+serie/clips/mix.js
