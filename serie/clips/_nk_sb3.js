@@ -100,3 +100,27 @@ Object.assign(FRM,F3);
 function treeSun(c,cx,gy,s){const o=[sky,moon,skyline];sky=moon=skyline=()=>{};const fr=c.fillRect.bind(c);c.fillRect=(x,y,w,h)=>{if(c.fillStyle==='#070606')return;fr(x,y,w,h)};try{treeFort(c,cx,gy,s)}finally{[sky,moon,skyline]=o;c.fillRect=fr}}
 FRM.climb=function(c){look({lp:[960,600],rim:'255,210,170',mul:'255,232,215',ma:.1,glow:[960,620,1000,'255,180,120',.3],vig:'10,10,10',va:.45});LOC.lakeSun(c);treeSun(c,1500,1600,1.8);heroAt(c,800,700,420,'leap',1,{drawn:1});[[500,500,1],[1100,420,-1],[900,980,1]].forEach(([x,y,f])=>asnAt(c,x,y,300,'leap',f))};
 FRM.tree=function(c){look({lp:[960,600],rim:'255,210,170',mul:'255,232,215',ma:.1,glow:[960,620,1000,'255,180,120',.3],vig:'10,10,10',va:.45});LOC.lakeSun(c);treeSun(c,1100,900,.9);villager(c,300,1000,240,{hat:'douli',robe:['50,50,60','110,100,110']});villager(c,420,1000,220,{hat:'douli',robe:['50,50,60','110,100,110']})};
+
+// ===== Grundstimmung pro Staffel =====
+// S1: Xiangxi, trist, verregnet: entsättigt, kühles Grau-Grün, Nebel. Orte wechseln, Farben bleiben natürlich.
+// S2: Unterwelt: dämmrig, Violett und Jade. S3: Rückkehr ins Licht: warm, golden.
+const SEAS=[];STORY.seasons.forEach((S,si)=>S.eps.forEach(e=>e.sh.forEach(()=>SEAS.push(si))));
+const GRADE=[{sat:.62,tint:'120,140,135',ta:.34,lift:'150,160,160',la:.07,con:.96},{sat:.58,tint:'100,80,160',ta:.5,lift:'70,50,110',la:.08,con:1},{sat:.8,tint:'255,185,115',ta:.38,lift:'255,215,165',la:.05,con:1.02}];
+const _pfx3=window.postFX;window.postFX=function(c,t){_pfx3(c,t);const g=GRADE[SEAS[Math.round(t)]||0];c.save();c.setTransform(1,0,0,1,0,0);
+ const tmp=SMALL.getContext('2d');const B=document.createElement('canvas');B.width=W;B.height=H;const b=B.getContext('2d');b.filter=`saturate(${g.sat}) contrast(${g.con})`;b.drawImage(c.canvas,0,0);
+ c.globalCompositeOperation='source-over';c.drawImage(B,0,0);c.globalCompositeOperation='soft-light';c.globalAlpha=g.ta;c.fillStyle=`rgb(${g.tint})`;c.fillRect(0,0,W,H);
+ c.globalCompositeOperation='screen';c.globalAlpha=g.la;c.fillStyle=`rgb(${g.lift})`;c.fillRect(0,0,W,H);c.restore()};
+
+// ===== Natürlicher grüner Wald (braune Stämme, grünes Laub, Lichtstrahlen) =====
+function leafTree(c,x,gy,s,seed,green=[60,96,52]){const R=rng(seed);c.fillStyle='rgb(74,56,40)';c.beginPath();c.moveTo(x-s*.035,gy);c.quadraticCurveTo(x-s*.02,gy-s*.5,x-s*.012,gy-s*.8);c.lineTo(x+s*.012,gy-s*.8);c.quadraticCurveTo(x+s*.02,gy-s*.5,x+s*.035,gy);c.fill();
+ for(let k=0;k<26;k++){const a=R()*Math.PI*2,r=R()*s*.28,cx=x+Math.cos(a)*r*1.1,cy=gy-s*.78+Math.sin(a)*r*.75,l=.8+R()*.5;wash(c,cx,cy,s*(.09+R()*.08),s*(.07+R()*.06),.75,seed*31+k,`${green[0]*l|0},${green[1]*l|0},${green[2]*l|0}`)}}
+function pine(c,x,gy,s,col='46,70,50'){c.fillStyle='rgb(70,52,38)';c.fillRect(x-s*.015,gy-s*.25,s*.03,s*.25);for(let k=0;k<6;k++){const y=gy-s*.15-k*s*.14,w=s*(.24-k*.035);c.fillStyle=`rgb(${col})`;c.beginPath();c.moveTo(x-w,y);c.lineTo(x,y-s*.22);c.lineTo(x+w,y);c.fill()}}
+LOC.forest=function(c){skyG(c,[[0,'#7a8c84'],[.6,'#a6b4a4'],[1,'#3c4a38']]);karst(c,560,5,'110,124,118',.7);mist(c,600,160,.6,'190,200,190');
+ for(let i=0;i<14;i++)pine(c,i*150+40,700+(i%3)*20,320+(i%4)*40,'78,98,80');mist(c,720,120,.5,'180,192,180');
+ for(let i=0;i<9;i++)leafTree(c,i*240+(i%2)*80,820+(i%2)*30,720+(i%3)*120,70+i,[66+(i%3)*8,104+(i%2)*10,58]);
+ c.fillStyle='#4a5a3a';c.fillRect(0,900,W,180);c.fillStyle='#8a7a5a';c.beginPath();c.moveTo(700,1080);c.quadraticCurveTo(900,940,1200,900);c.lineTo(1500,900);c.quadraticCurveTo(1300,960,1400,1080);c.fill();
+ for(let i=0;i<5;i++)lightCone(c,500+i*260,0,300+i*300,1080,70,'255,250,220',.08);mist(c,960,140,.3,'200,210,196')};
+FRM.city=function(c){look({lp:[1300,120],rim:'240,250,230',mul:'235,240,230',ma:.1,vig:'10,14,10',va:.4});LOC.forest(c);
+ heroAt(c,330,960,480,'walk',1);[1060,860,660].forEach((x,i)=>fig(c,a=>jiangshi(a,x,950,430,T,{ph:i*.9,noTal:i===1,eyes:i===1?1:0}),{lp:LP(),rimCol:LK.rim}));fig(c,a=>mao(a,1370,940,520,T,{ph:1}),{lp:LP(),rimCol:LK.rim});lampC(c,1470,580,20,'255,200,120');mist(c,960,200,.25,'200,210,196');rainL(c,.25,'220,228,220')};
+// Herbstwald natürlich: braune Stämme
+maple=function(c,x,gy,s,seed,leaf){c.strokeStyle='rgb(84,60,42)';c.lineCap='round';const R=rng(seed);const br=(x0,y0,a,l,w,d)=>{const x1=x0+Math.cos(a)*l,y1=y0+Math.sin(a)*l;c.lineWidth=w;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();if(d>0){br(x1,y1,a-.4-R()*.3,l*.72,w*.65,d-1);br(x1,y1,a+.35+R()*.3,l*.7,w*.65,d-1)}else for(let k=0;k<8;k++)wash(c,x1+(R()-.5)*70,y1+(R()-.5)*60,34+R()*34,28+R()*26,.7,seed*9+k+d,R()<.5?'220,150,60':'200,110,40')};br(x,gy,-Math.PI/2,s*.35,s*.05,4)};
